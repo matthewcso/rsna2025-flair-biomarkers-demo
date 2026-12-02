@@ -1,0 +1,177 @@
+{
+  "generated_by": "00c_build_processed_examples.py",
+  "luts": {
+    "synthseg": "examples/luts/freesurfer_synthseg_lut.json",
+    "atlas": "examples/luts/harvard_oxford_lut.json"
+  },
+  "scans": [
+    {
+      "id": "sub-01",
+      "label": "sub-01 \u2014 OpenNeuro ds003592, 21y F",
+      "source": "OpenNeuro ds003592 (Y, 21y, F)",
+      "age": "21",
+      "sex": "F",
+      "shape": [
+        256,
+        256,
+        46
+      ],
+      "zooms_mm": [
+        0.84,
+        0.84,
+        3.0
+      ],
+      "hipp_mm": [
+        -22.02,
+        12.56,
+        -36.05
+      ],
+      "metrics": {
+        "synth_l_vox": 2084,
+        "synth_r_vox": 2000,
+        "atlas_l_vox": 1709,
+        "atlas_r_vox": 1694,
+        "hipp_dice": 0.688,
+        "hipp_mad_mean": 37.823,
+        "hipp_mii_mean": 95.74,
+        "wb_mad_mean": 53.489,
+        "wb_mii_mean": 124.17
+      },
+      "display_ranges": {
+        "flair": [
+          0.02,
+          0.98
+        ],
+        "mad": [
+          9.33,
+          219.45
+        ],
+        "mii": [
+          0.0,
+          255.0
+        ]
+      },
+      "files": {
+        "flair": "examples/sub-01/sub-01_FLAIR.nii.gz",
+        "mad": "examples/sub-01/sub-01_MAD.nii.gz",
+        "mii": "examples/sub-01/sub-01_MII.nii.gz",
+        "synthseg": "examples/sub-01/sub-01_synthseg_labels.nii.gz",
+        "atlas": "examples/sub-01/sub-01_atlas_labels.nii.gz",
+        "gif_3x3": "examples/sub-01/sub-01_3x3_flair_mad_mii_scroll.gif",
+        "png_5x3": "examples/sub-01/sub-01_methodology_5x3.png"
+      }
+    },
+    {
+      "id": "sub-02",
+      "label": "sub-02 \u2014 OpenNeuro ds003592, 73y F",
+      "source": "OpenNeuro ds003592 (O, 73y, F)",
+      "age": "73",
+      "sex": "F",
+      "shape": [
+        256,
+        256,
+        42
+      ],
+      "zooms_mm": [
+        0.84,
+        0.84,
+        3.0
+      ],
+      "hipp_mm": [
+        -22.2,
+        6.67,
+        -30.52
+      ],
+      "metrics": {
+        "synth_l_vox": 1515,
+        "synth_r_vox": 1532,
+        "atlas_l_vox": 1397,
+        "atlas_r_vox": 1458,
+        "hipp_dice": 0.636,
+        "hipp_mad_mean": 47.721,
+        "hipp_mii_mean": 97.69,
+        "wb_mad_mean": 64.059,
+        "wb_mii_mean": 126.4
+      },
+      "display_ranges": {
+        "flair": [
+          0.02,
+          0.98
+        ],
+        "mad": [
+          10.34,
+          234.56
+        ],
+        "mii": [
+          0.0,
+          255.0
+        ]
+      },
+      "files": {
+        "flair": "examples/sub-02/sub-02_FLAIR.nii.gz",
+        "mad": "examples/sub-02/sub-02_MAD.nii.gz",
+        "mii": "examples/sub-02/sub-02_MII.nii.gz",
+        "synthseg": "examples/sub-02/sub-02_synthseg_labels.nii.gz",
+        "atlas": "examples/sub-02/sub-02_atlas_labels.nii.gz",
+        "gif_3x3": "examples/sub-02/sub-02_3x3_flair_mad_mii_scroll.gif",
+        "png_5x3": "examples/sub-02/sub-02_methodology_5x3.png"
+      }
+    },
+    {
+      "id": "sub-03",
+      "label": "sub-03 \u2014 OpenNeuro ds003592, 77y F",
+      "source": "OpenNeuro ds003592 (O, 77y, F)",
+      "age": "77",
+      "sex": "F",
+      "shape": [
+        256,
+        256,
+        42
+      ],
+      "zooms_mm": [
+        0.84,
+        0.84,
+        3.0
+      ],
+      "hipp_mm": [
+        -24.79,
+        7.23,
+        -8.4
+      ],
+      "metrics": {
+        "synth_l_vox": 1844,
+        "synth_r_vox": 1854,
+        "atlas_l_vox": 1529,
+        "atlas_r_vox": 1697,
+        "hipp_dice": 0.689,
+        "hipp_mad_mean": 37.012,
+        "hipp_mii_mean": 107.59,
+        "wb_mad_mean": 55.81,
+        "wb_mii_mean": 125.71
+      },
+      "display_ranges": {
+        "flair": [
+          0.02,
+          0.98
+        ],
+        "mad": [
+          10.64,
+          206.12
+        ],
+        "mii": [
+          0.0,
+          255.0
+        ]
+      },
+      "files": {
+        "flair": "examples/sub-03/sub-03_FLAIR.nii.gz",
+        "mad": "examples/sub-03/sub-03_MAD.nii.gz",
+        "mii": "examples/sub-03/sub-03_MII.nii.gz",
+        "synthseg": "examples/sub-03/sub-03_synthseg_labels.nii.gz",
+        "atlas": "examples/sub-03/sub-03_atlas_labels.nii.gz",
+        "gif_3x3": "examples/sub-03/sub-03_3x3_flair_mad_mii_scroll.gif",
+        "png_5x3": "examples/sub-03/sub-03_methodology_5x3.png"
+      }
+    }
+  ]
+}
