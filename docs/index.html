@@ -405,7 +405,7 @@
   <main class="container">
     <nav class="tabs" role="tablist">
       <button class="tab-btn active" data-tab="tab-viewer">1. Interactive Viewer (NiiVue)</button>
-      <button class="tab-btn" data-tab="tab-gallery">2. 3x3 Scrolling GIFs &amp; Pipeline Methodology</button>
+      <button class="tab-btn" data-tab="tab-gallery">2. Pipeline Methodology</button>
     </nav>
 
     <!-- TAB 1: SINGLE MULTIPLANAR INTERACTIVE VIEWER -->
@@ -518,9 +518,6 @@
         </thead>
         <tbody id="summary-tbody"></tbody>
       </table>
-
-      <h3 style="margin:8px 0 12px;">3x3 Multi-Planar Scrolling GIFs ([Axial, Coronal MPR, Sagittal MPR] x [FLAIR, MAD, MII])</h3>
-      <div id="gif-gallery" class="gallery-grid" style="margin-bottom:24px;"></div>
 
       <h3 style="margin:8px 0 12px;">5-Modality x 3-Plane Methodology Sheets (Centered on Hippocampus)</h3>
       <div id="png-gallery" class="gallery-grid"></div>
@@ -1107,7 +1104,6 @@
 
       function populateGallery() {
         const tbody = document.getElementById("summary-tbody");
-        const gifGrid = document.getElementById("gif-gallery");
         const pngGrid = document.getElementById("png-gallery");
 
         tbody.innerHTML = manifest.scans
@@ -1124,17 +1120,6 @@
               <td>${m.hipp_mii_mean.toFixed(2)}</td>
             </tr>`;
           })
-          .join("");
-
-        gifGrid.innerHTML = manifest.scans
-          .map(
-            (s) => `<div class="gallery-card">
-              <h4>${s.id} — 3x3 Scrolling Multi-Planar GIF</h4>
-              <p>${s.source} | Shape ${s.shape.join("x")} (${s.zooms_mm.join("x")} mm)</p>
-              <img src="${s.files.gif_3x3}" alt="${s.id} 3x3 scrolling FLAIR MAD MII GIF" loading="lazy" />
-              <div class="gallery-sub">Rows: Axial, Coronal MPR, Sagittal MPR | Columns: FLAIR, MAD, MII</div>
-            </div>`
-          )
           .join("");
 
         pngGrid.innerHTML = manifest.scans
