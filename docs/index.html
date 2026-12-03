@@ -453,9 +453,11 @@
           <span id="upload-status" class="upload-status">100% client-side (no data leaves your browser)</span>
         </div>
         <div class="drop-options">
-          <span class="control-label" style="margin-right:0;">3D Mode:</span>
+          <span class="control-label" style="margin-right:0;">Texture reconstruction planes:</span>
           <label><input type="radio" name="compute-mode" value="axial" checked /> Axial slices only (default, 3x faster)</label>
           <label><input type="radio" name="compute-mode" value="full" /> Full 3-plane averaged</label>
+          <button id="btn-recompute-3plane" class="ctrl-btn" type="button" style="display:none;">Recompute for 3-planes</button>
+          <button id="btn-recompute-axial" class="ctrl-btn" type="button" style="display:none;">Recompute axial only</button>
         </div>
       </div>
 
@@ -695,6 +697,16 @@
           }
         });
         document.getElementById("btn-hipp-jump").disabled = !scan.hipp_mm;
+        const isLocal = Boolean(scan.rawFile);
+        const btn3p = document.getElementById("btn-recompute-3plane");
+        const btnAx = document.getElementById("btn-recompute-axial");
+        if (btn3p && btnAx) {
+          btn3p.style.display = isLocal ? "inline-block" : "none";
+          btnAx.style.display = isLocal ? "inline-block" : "none";
+          const isFull = scan.metrics && scan.metrics.compute_mode === "Full 3-plane averaged";
+          btn3p.disabled = isFull;
+          btnAx.disabled = !isFull;
+        }
       }
 
       function updateSidePanel(scan, overlay) {
@@ -911,7 +923,7 @@
         }
       }
 
-      async function handleUploadedNifti(file) {
+      async function handleUploadedNifti(file, existingScan = null) {
         if (!file) return;
         const statusEl = document.getElementById("upload-status");
         const mode = document.querySelector('input[name="compute-mode"]:checked').value;
@@ -1063,6 +1075,7 @@
             id: customId,
             label: `${file.name} (Browser 3D ${mode === "axial" ? "Axial" : "Full"})`,
             source: "Local Browser Upload",
+            rawFile: file,
             shape: [nx, ny, nz],
             zooms_mm: [
               Number((vol.hdr.pixDims[1] || 1).toFixed(2)),
@@ -1090,7 +1103,13 @@
             },
           };
 
-          manifest.scans.unshift(customScan);
+          if (existingScan) {
+            const idx = manifest.scans.indexOf(existingScan);
+            if (idx >= 0) manifest.scans[idx] = customScan;
+            else manifest.scans.unshift(customScan);
+          } else {
+            manifest.scans.unshift(customScan);
+          }
           currentScan = customScan;
           populateSelector();
           statusEl.textContent = `Computed 3D MAD & MII for ${file.name} in ${elapsed}s`;
@@ -1159,6 +1178,11 @@
             document.querySelectorAll("#overlay-buttons .ctrl-btn").forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
             currentOverlay = btn.dataset.overlay;
+            overlayOpacity = 0.10;
+            const opSliderEl = document.getElementById("opacity-slider");
+            const opValEl = document.getElementById("opacity-val");
+            if (opSliderEl) opSliderEl.value = "0.10";
+            if (opValEl) opValEl.textContent = "10%";
             await renderMainViewer();
           });
         });
@@ -1207,6 +1231,18 @@
           if (e.dataTransfer.files && e.dataTransfer.files[0]) {
             handleUploadedNifti(e.dataTransfer.files[0]);
           }
+        });
+        document.getElementById("btn-recompute-3plane").addEventListener("click", () => {
+          if (!currentScan || !currentScan.rawFile) return;
+          const r = document.querySelector('input[name="compute-mode"][value="full"]');
+          if (r) r.checked = true;
+          handleUploadedNifti(currentScan.rawFile, currentScan);
+        });
+        document.getElementById("btn-recompute-axial").addEventListener("click", () => {
+          if (!currentScan || !currentScan.rawFile) return;
+          const r = document.querySelector('input[name="compute-mode"][value="axial"]');
+          if (r) r.checked = true;
+          handleUploadedNifti(currentScan.rawFile, currentScan);
         });
       }
 

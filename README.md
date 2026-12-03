@@ -1,10 +1,43 @@
-# FLAIR Biomarker Extraction Pipeline for Alzheimer's Disease and Vascular Dementia (RSNA 2025)
+# FLAIR Biomarker Extraction Pipeline for Alzheimer's Disease and Vascular Dementia Demo
 
 **Radiological Society of North America (RSNA 2025)**  
 **2025-12-01 | Conference presentation**  
 **Contributors:** Matthew C So; Sandra E. Black; Pejman Jabehdar Maralani; April Khademi
 
-> **AI-Generated Refactoring & Demo Disclaimer:** The refactored minimal extraction code, processed public MRI examples, and interactive browser-based 3-plane NiiVue web demo in this repository were **AI-generated** to accompany the RSNA 2025 conference presentation. All visual examples use strictly public, de-identified MRI scans from OpenNeuro (`ds003592`); no clinical COMPASS-ND/CCNA patient imaging or numeric clinical results are included.
+> **AI-Generated Refactoring & Demo Disclaimer:** The README, refactored minimal extraction code, processed public MRI examples, and interactive browser-based 3-plane NiiVue web demo in this repository were AI-generated and may contain errors. All visual examples use public MRI scans from OpenNeuro (`ds003592`).
+
+---
+
+## Visual Examples (`processed_examples/`)
+
+Three public 3D FLAIR scans from OpenNeuro `ds003592` (`sub-01`, `sub-02`, `sub-03`) are included with precomputed Macrostructural Damage (MAD), Microstructural Integrity (MII), SynthSeg 2.0 labels, ANTs SyN Harvard-Oxford atlas labels, and **3×3 scrolling multi-planar GIFs** (`[Axial, Coronal MPR, Sagittal MPR] × [FLAIR, MAD, MII]`):
+
+| `sub-01` (21y F) | `sub-02` (73y F) | `sub-03` (77y F) |
+| :---: | :---: | :---: |
+| ![sub-01 3x3 Scrolling FLAIR MAD MII](processed_examples/sub-01/sub-01_3x3_flair_mad_mii_scroll.gif) | ![sub-02 3x3 Scrolling FLAIR MAD MII](processed_examples/sub-02/sub-02_3x3_flair_mad_mii_scroll.gif) | ![sub-03 3x3 Scrolling FLAIR MAD MII](processed_examples/sub-03/sub-03_3x3_flair_mad_mii_scroll.gif) |
+
+### 5-Modality × 3-Plane Methodology Comparison (`sub-01`)
+
+![sub-01 5x3 Methodology Sheet](processed_examples/sub-01/sub-01_methodology_5x3.png)
+
+---
+
+## Interactive 3-Plane Web Viewer (GitHub Pages)
+
+**Live Demo:** https://matthewcso.github.io/rsna2025-flair-biomarkers-demo/
+
+The interactive WebGL2 viewer in `docs/index.html` is built with open-source [NiiVue](https://github.com/niivue/niivue) (`docs/vendor/niivue/niivue.umd.js`, BSD-2-Clause) and supports:
+
+- **Default Axial View + Coronal MPR / Sagittal MPR / Multiplanar Switching**
+- **Persistent FLAIR Base + Selectable Overlays:** `MAD` (default, 10% overlay opacity), `MII`, `SynthSeg Labels`, and `Atlas Labels`
+- **Client-Side 3D MAD/MII Generation:** Drag-and-drop or upload any local `.nii` / `.nii.gz` FLAIR scan directly in the browser with **Axial slices only (default, 3× faster)** or **Full 3-plane averaged** computation and instant **`Recompute for 3-planes`** / **`Recompute axial only`** switching
+
+### Preview Locally
+
+```bash
+python -m http.server 8765 --directory docs
+# Open http://localhost:8765/
+```
 
 ---
 
@@ -35,37 +68,6 @@ Previous whole-brain FLAIR texture frameworks focused on normal-appearing brain 
    - Texture maps can be computed slicewise along axial, coronal MPR, and sagittal MPR planes and averaged voxel-wise, or computed along **axial slices only** (3× faster, matching native axial FLAIR acquisition) for rapid browser or workstation screening.
 5. **Per-ROI Biomarker Extraction:**
    - For each anatomical ROI, the pipeline extracts mean MAD, mean MII, FLAIR summary statistics (mean, standard deviation, skewness, kurtosis), and regional volume relative to intracranial volume.
-
----
-
-## Visual Examples (`processed_examples/`)
-
-Three public 3D FLAIR scans from OpenNeuro `ds003592` (`sub-01`, `sub-02`, `sub-03`) are included with precomputed MAD, MII, SynthSeg 2.0 labels, ANTs SyN Harvard-Oxford atlas labels, and **3×3 scrolling multi-planar GIFs** (`[Axial, Coronal MPR, Sagittal MPR] × [FLAIR, MAD, MII]`):
-
-| `sub-01` (21y F) | `sub-02` (73y F) | `sub-03` (77y F) |
-| :---: | :---: | :---: |
-| ![sub-01 3x3 Scrolling FLAIR MAD MII](processed_examples/sub-01/sub-01_3x3_flair_mad_mii_scroll.gif) | ![sub-02 3x3 Scrolling FLAIR MAD MII](processed_examples/sub-02/sub-02_3x3_flair_mad_mii_scroll.gif) | ![sub-03 3x3 Scrolling FLAIR MAD MII](processed_examples/sub-03/sub-03_3x3_flair_mad_mii_scroll.gif) |
-
-### 5-Modality × 3-Plane Methodology Comparison (`sub-01`)
-
-![sub-01 5x3 Methodology Sheet](processed_examples/sub-01/sub-01_methodology_5x3.png)
-
----
-
-## Interactive 3-Plane Web Viewer (`docs/` — GitHub Pages Ready)
-
-The interactive WebGL2 viewer in `docs/index.html` is built with open-source [NiiVue](https://github.com/niivue/niivue) (`docs/vendor/niivue/niivue.umd.js`, BSD-2-Clause) and supports:
-
-- **Default Axial View + Coronal MPR / Sagittal MPR / Multiplanar Switching**
-- **Persistent FLAIR Base + Selectable Overlays:** `MAD` (default, 10% overlay opacity), `MII`, `SynthSeg Labels`, and `Atlas Labels`
-- **Client-Side 3D MAD/MII Generation:** Drag-and-drop or upload any local `.nii` / `.nii.gz` FLAIR scan directly in the browser with **Axial slices only (3× faster default)** or **Full 3-plane averaged** computation
-
-### Preview Locally
-
-```bash
-python -m http.server 8765 --directory docs
-# Open http://localhost:8765/
-```
 
 ---
 
