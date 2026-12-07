@@ -435,8 +435,8 @@
 
         <div class="control-group">
           <span class="control-label">Overlay opacity</span>
-          <input id="opacity-slider" type="range" min="0.0" max="1.0" step="0.05" value="0.10" />
-          <span id="opacity-val" style="font-size:0.82rem; min-width:34px;">10%</span>
+          <input id="opacity-slider" type="range" min="0.0" max="1.0" step="0.05" value="0.40" />
+          <span id="opacity-val" style="font-size:0.82rem; min-width:34px;">40%</span>
         </div>
 
         <div class="control-group">
@@ -544,7 +544,7 @@
       let currentScan = null;
       let currentOverlay = "mad";
       let currentPlane = "axial";
-      let overlayOpacity = 0.10;
+      let overlayOpacity = 0.40;
       let showColorbar = false;
 
       const nvMain = new niivue.Niivue({
@@ -764,7 +764,7 @@
             <div style="font-size:0.8rem;color:var(--muted);line-height:1.45;">
               <p style="margin:0 0 6px;"><b>Base FLAIR:</b> Always displayed in grayscale beneath the active overlay.</p>
               <p style="margin:0 0 6px;"><b>MAD (Inferno):</b> 3x3 Mantel spatial gradient texture highlighting sulcal, cortical, and white matter hyperintensity edges.</p>
-              <p style="margin:0;"><b>MII (Viridis):</b> 3x3 Local Binary Pattern microstructural integrity texture (default 10% overlay opacity keeps FLAIR anatomy clear).</p>
+              <p style="margin:0;"><b>MII (Viridis):</b> 3x3 Local Binary Pattern microstructural integrity texture (default 40% overlay opacity keeps FLAIR anatomy clear).</p>
             </div>`;
         }
       }
@@ -1178,11 +1178,11 @@
             document.querySelectorAll("#overlay-buttons .ctrl-btn").forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
             currentOverlay = btn.dataset.overlay;
-            overlayOpacity = 0.10;
+            overlayOpacity = 0.40;
             const opSliderEl = document.getElementById("opacity-slider");
             const opValEl = document.getElementById("opacity-val");
-            if (opSliderEl) opSliderEl.value = "0.10";
-            if (opValEl) opValEl.textContent = "10%";
+            if (opSliderEl) opSliderEl.value = "0.40";
+            if (opValEl) opValEl.textContent = "40%";
             await renderMainViewer();
           });
         });
