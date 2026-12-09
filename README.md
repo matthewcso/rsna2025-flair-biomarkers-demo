@@ -29,6 +29,7 @@ Three public 3D FLAIR scans from OpenNeuro `ds003592` (`sub-01`, `sub-02`, `sub-
 The interactive WebGL2 viewer in `docs/index.html` is built with open-source [NiiVue](https://github.com/niivue/niivue) (`docs/vendor/niivue/niivue.umd.js`, BSD-2-Clause) and supports:
 
 - **Default Axial View + Coronal MPR / Sagittal MPR / Multiplanar Switching**
+- **Click+Drag Slice Scrolling:** Left-drag up/down (or mouse wheel) scrolls through slices; a simple click inspects a voxel, and right-drag adjusts contrast
 - **Persistent FLAIR Base + Selectable Overlays:** `MAD` (default, 40% overlay opacity), `MII`, `SynthSeg Labels`, and `Atlas Labels`
 - **Client-Side 3D MAD/MII Generation:** Drag-and-drop or upload any local `.nii` / `.nii.gz` FLAIR scan directly in the browser with **Axial slices only (default, 3× faster)** or **Full 3-plane averaged** computation and instant **`Recompute for 3-planes`** / **`Recompute axial only`** switching
 

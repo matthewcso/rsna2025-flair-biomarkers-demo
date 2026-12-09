@@ -225,6 +225,10 @@
       height: 100%;
       display: block;
       outline: none;
+      cursor: grab;
+    }
+    .niivue-wrap.is-drag-scrolling .nv-canvas {
+      cursor: grabbing;
     }
     .readout-bar {
       margin-top: 8px;
@@ -463,12 +467,12 @@
 
       <div class="viewer-grid">
         <div class="canvas-card">
-          <div class="niivue-wrap">
+          <div class="niivue-wrap" title="Drag up/down to scroll slices · Click to inspect a voxel · Right-drag adjusts contrast">
             <div id="loading-main" class="loading-pill">Loading NIfTI...</div>
             <canvas id="nv-main" class="nv-canvas"></canvas>
           </div>
           <div class="readout-bar">
-            <span id="readout-coords">Move crosshair to inspect (mm)</span>
+            <span id="readout-coords">Click to inspect a voxel · drag ↕ to scroll slices · right-drag: contrast</span>
             <span id="readout-label">Overlay: MAD</span>
           </div>
         </div>
@@ -550,7 +554,8 @@
       const nvMain = new niivue.Niivue({
         isResizeCanvas: true,
         backColor: [0.02, 0.03, 0.06, 1],
-        show3Dcrosshair: true,
+        show3Dcrosshair: false,
+        crosshairWidth: 0, // no crosshair localization lines; position still drives slice/readout
         crosshairColor: [0.0, 0.9, 0.85, 0.85],
         multiplanarLayout: niivue.MULTIPLANAR_TYPE.ROW,
         multiplanarShowRender: niivue.SHOW_RENDER.NEVER,
@@ -1153,7 +1158,100 @@
           .join("");
       }
 
+      // ------------------------------------------------------------------
+      // Left click+drag slice scrolling
+      // ------------------------------------------------------------------
+      // NiiVue's default left-drag moves the crosshair in-plane and slice
+      // browsing is wheel-only. Plain left-drag (vertical) here steps
+      // through slices via nv.sliceScroll2D (same +1-voxel step as a wheel
+      // tick, drag down = wheel down), a plain click still inspects a voxel,
+      // and Ctrl/Meta/Shift+drag keeps NiiVue's crosshair drag (the position
+      // still drives the readout/slice, but the lines themselves are hidden).
+      // Right-drag (contrast) and touch gestures are untouched.
+      const DRAG_PX_PER_SLICE = 6;
+      const CLICK_MAX_MOVE_PX = 4;
+
+      function wireDragToScroll() {
+        const canvas = document.getElementById("nv-main");
+        if (!canvas || !canvas.parentElement) return;
+        const wrap = canvas.parentElement; // .niivue-wrap; capture listener runs before canvas handlers
+        let drag = null;
+
+        const toCanvasCss = (clientX, clientY) => {
+          const r = canvas.getBoundingClientRect();
+          return [clientX - r.left, clientY - r.top];
+        };
+        const isRenderTile = (cssX, cssY) => {
+          try {
+            const dpr = (nvMain.uiData && nvMain.uiData.dpr) || window.devicePixelRatio || 1;
+            if (typeof nvMain.inRenderTile === "function") {
+              return nvMain.inRenderTile(cssX * dpr, cssY * dpr) >= 0;
+            }
+            if (typeof nvMain.tileIndex === "function" && Array.isArray(nvMain.screenSlices)) {
+              const t = nvMain.tileIndex(cssX * dpr, cssY * dpr);
+              return t >= 0 && !!nvMain.screenSlices[t] && nvMain.screenSlices[t].axCorSag === nvMain.sliceTypeRender;
+            }
+          } catch (err) {
+            return false;
+          }
+          return false;
+        };
+
+        // Capture phase on the wrapper: stopPropagation() here keeps the
+        // mousedown from reaching NiiVue's canvas handlers (crosshair drag).
+        wrap.addEventListener("mousedown", (e) => {
+          if (e.target !== canvas) return;
+          if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+          if (!nvMain.volumes || nvMain.volumes.length === 0) return;
+          if (typeof nvMain.sliceScroll2D !== "function") return;
+          const [cssX, cssY] = toCanvasCss(e.clientX, e.clientY);
+          if (isRenderTile(cssX, cssY)) return; // 3D tile: keep NiiVue rotate/zoom drag
+          e.preventDefault();
+          e.stopPropagation();
+          drag = { startX: e.clientX, startY: e.clientY, lastY: e.clientY, cssX, cssY, acc: 0, moved: false };
+          if (canvas.focus) canvas.focus();
+        }, true);
+
+        window.addEventListener("mousemove", (e) => {
+          if (!drag) return;
+          const dy = e.clientY - drag.lastY;
+          drag.lastY = e.clientY;
+          if (!drag.moved) {
+            if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) <= CLICK_MAX_MOVE_PX) return;
+            drag.moved = true;
+            wrap.classList.add("is-drag-scrolling");
+          }
+          drag.acc = Math.max(-180, Math.min(180, drag.acc + dy)); // cap burst after a lag spike
+          while (drag.acc >= DRAG_PX_PER_SLICE) {
+            nvMain.sliceScroll2D(0.01, drag.cssX, drag.cssY);
+            drag.acc -= DRAG_PX_PER_SLICE;
+          }
+          while (drag.acc <= -DRAG_PX_PER_SLICE) {
+            nvMain.sliceScroll2D(-0.01, drag.cssX, drag.cssY);
+            drag.acc += DRAG_PX_PER_SLICE;
+          }
+        });
+
+        const endDrag = (isMouseUp, clientX, clientY) => {
+          if (!drag) return;
+          const wasMoved = drag.moved;
+          drag = null;
+          wrap.classList.remove("is-drag-scrolling");
+          if (isMouseUp && !wasMoved) {
+            const [cssX, cssY] = toCanvasCss(clientX, clientY);
+            try {
+              nvMain.mouseClick(cssX, cssY); // plain click: inspect voxel at point (previous behaviour)
+            } catch (err) {
+              console.warn("Click-to-place crosshair warning:", err);
+            }
+          }
+        };
+        window.addEventListener("mouseup", (e) => endDrag(true, e.clientX, e.clientY));
+        window.addEventListener("blur", () => endDrag(false));
+      }
+
       function wireEvents() {
+        wireDragToScroll();
         document.querySelectorAll(".tab-btn").forEach((btn) => {
           btn.addEventListener("click", () => {
             document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
