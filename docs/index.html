@@ -1514,6 +1514,7 @@
           multiplanarLayout: niivue.MULTIPLANAR_TYPE.GRID,
           multiplanarShowRender: niivue.SHOW_RENDER.ALWAYS,
           isRadiologicalConvention: true,
+          sagittalNoseLeft: true,
           isColorbar: false,
           dragAndDropEnabled: false,
         });
@@ -1647,17 +1648,45 @@
       }
 
       function applyPlane(nv, planeKey) {
+        const clearCustom = () => {
+          if (typeof nv.clearCustomLayout === "function") nv.clearCustomLayout();
+        };
         if (planeKey === "axial") {
+          clearCustom();
           nv.setSliceType(nv.sliceTypeAxial);
         } else if (planeKey === "coronal") {
+          clearCustom();
           nv.setSliceType(nv.sliceTypeCoronal);
         } else if (planeKey === "sagittal") {
+          clearCustom();
           nv.setSliceType(nv.sliceTypeSagittal);
         } else if (planeKey === "multi_3d") {
           nv.opts.multiplanarShowRender = niivue.SHOW_RENDER.ALWAYS;
-          nv.setMultiplanarLayout(niivue.MULTIPLANAR_TYPE.GRID);
+          // Explicit 2x2 grid: NiiVue's built-in GRID lays out (visual)
+          // coronal/sagittal on top and axial/render below. Required order:
+          // axial top-left, coronal top-right, sagittal bottom-left, 3D bottom-right.
+          // NiiVue position fractions use canvas coordinates
+          // (origin top-left), so the visual top row uses y = 0.
+          let layoutApplied = false;
+          if (typeof nv.setCustomLayout === "function") {
+            try {
+              nv.setCustomLayout([
+                { sliceType: nv.sliceTypeAxial, position: [0, 0, 0.5, 0.5] },
+                { sliceType: nv.sliceTypeCoronal, position: [0.5, 0, 0.5, 0.5] },
+                { sliceType: nv.sliceTypeSagittal, position: [0, 0.5, 0.5, 0.5] },
+                { sliceType: nv.sliceTypeRender, position: [0.5, 0.5, 0.5, 0.5] },
+              ]);
+              layoutApplied = true;
+            } catch (err) {
+              console.warn("Custom MPR+3D layout rejected, falling back to GRID:", err);
+            }
+          }
+          if (!layoutApplied) {
+            nv.setMultiplanarLayout(niivue.MULTIPLANAR_TYPE.GRID);
+          }
           nv.setSliceType(nv.sliceTypeMultiplanar);
         } else {
+          clearCustom();
           nv.opts.multiplanarShowRender = niivue.SHOW_RENDER.NEVER;
           nv.setMultiplanarLayout(niivue.MULTIPLANAR_TYPE.ROW);
           nv.setSliceType(nv.sliceTypeMultiplanar);
