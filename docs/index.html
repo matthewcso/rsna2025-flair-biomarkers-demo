@@ -1,2553 +1,1265 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>Regional MAD/MII Brain Texture &amp; Parcellation Viewer (RSNA 2025 Demo)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #0b0e12;
-      --bg-radial: radial-gradient(ellipse 80% 50% at 50% 0%, #151c24 0%, #0b0e12 72%);
-      --surface: #12171d;
-      --surface-2: #171e26;
-      --surface-3: #1c242e;
-      --canvas-bg: #070a0d;
-      --border: rgba(186, 206, 224, 0.14);
-      --border-strong: rgba(186, 206, 224, 0.28);
-      --text: #e6edf3;
-      --text-dim: #9aa7b4;
-      --text-muted: #6c7a88;
-      --accent: #5ec2e6;
-      --accent-soft: rgba(94, 194, 230, 0.14);
-      --accent-border: rgba(94, 194, 230, 0.42);
-      --amber: #e8c468;
-      --amber-soft: rgba(232, 196, 104, 0.12);
-      --amber-border: rgba(232, 196, 104, 0.36);
-      --radius: 10px;
-      --radius-sm: 7px;
-      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      background: var(--bg);
-      background-image: var(--bg-radial);
-      background-attachment: fixed;
-      color: var(--text);
-      font-family: var(--sans);
-      -webkit-font-smoothing: antialiased;
-      overflow-x: hidden;
-    }
-
-    /* Header */
-    .app-header {
-      border-bottom: 1px solid var(--border);
-      background: rgba(11, 14, 18, 0.82);
-      backdrop-filter: blur(10px);
-      position: sticky;
-      top: 0;
-      z-index: 40;
-    }
-
-    .header-inner {
-      max-width: 1560px;
-      margin: 0 auto;
-      padding: 14px 20px;
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .nav-pill-group {
-      display: inline-flex;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 3px;
-      gap: 2px;
-    }
-
-    .tab-btn {
-      background: transparent;
-      color: var(--text-dim);
-      border: 1px solid transparent;
-      border-radius: 6px;
-      padding: 6px 12px;
-      font-family: var(--sans);
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s, border-color 0.15s;
-      white-space: nowrap;
-    }
-
-    .tab-btn:hover {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.04);
-    }
-
-    .tab-btn.active {
-      background: var(--surface-3);
-      color: var(--text);
-      border-color: var(--border-strong);
-    }
-
-    .header-center {
-      text-align: center;
-      min-width: 0;
-    }
-
-    .header-center h1 {
-      margin: 0;
-      font-size: 1.02rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #f0f5fa;
-      line-height: 1.3;
-    }
-
-    .header-subtitle {
-      margin: 4px 0 0;
-      font-size: 0.74rem;
-      color: var(--text-dim);
-      letter-spacing: 0.02em;
-      line-height: 1.35;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-    }
-
-    .upload-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 8px 13px;
-      font-family: var(--sans);
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s, color 0.15s;
-      white-space: nowrap;
-      min-height: 36px;
-    }
-
-    .upload-btn:hover {
-      border-color: var(--accent-border);
-      background: var(--accent-soft);
-      color: #ffffff;
-    }
-
-    .upload-btn svg {
-      width: 15px;
-      height: 15px;
-      flex-shrink: 0;
-      color: var(--accent);
-    }
-
-    /* Main Container */
-    .container {
-      max-width: 1560px;
-      margin: 0 auto;
-      padding: 14px 20px 28px;
-    }
-
-    .tab-pane { display: none; }
-    .tab-pane.active { display: block; }
-
-    /* Top View Bar (matching reference VIEW: [Axial] [Sagittal] ...) */
-    .view-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px 14px;
-      margin-bottom: 12px;
-    }
-
-    .view-bar-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .bar-label {
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      margin-right: 4px;
-    }
-
-    .scan-select {
-      appearance: none;
-      -webkit-appearance: none;
-      background: var(--surface);
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa7b4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 10px center;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 7px 30px 7px 11px;
-      font-family: var(--sans);
-      font-size: 0.8rem;
-      font-weight: 500;
-      min-height: 36px;
-      min-width: 230px;
-      cursor: pointer;
-      max-width: 100%;
-    }
-
-    .scan-select:hover, .scan-select:focus {
-      border-color: var(--border-strong);
-      outline: none;
-    }
-
-    .pill-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--surface);
-      color: var(--text-dim);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 7px 11px;
-      font-family: var(--sans);
-      font-size: 0.78rem;
-      font-weight: 500;
-      min-height: 36px;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s, color 0.15s;
-      white-space: nowrap;
-    }
-
-    .pill-btn svg {
-      width: 14px;
-      height: 14px;
-      flex-shrink: 0;
-      opacity: 0.8;
-    }
-
-    .pill-btn:hover:not(:disabled) {
-      background: var(--surface-2);
-      border-color: var(--border-strong);
-      color: var(--text);
-    }
-
-    .pill-btn.active {
-      background: var(--surface-3);
-      border-color: rgba(226, 238, 248, 0.45);
-      color: #ffffff;
-      font-weight: 600;
-    }
-
-    .pill-btn.active svg {
-      opacity: 1;
-      color: var(--accent);
-    }
-
-    .pill-btn.accent-pill {
-      background: var(--amber-soft);
-      border-color: var(--amber-border);
-      color: var(--amber);
-    }
-
-    .pill-btn.accent-pill:hover:not(:disabled) {
-      background: rgba(232, 196, 104, 0.2);
-      color: #f6dc8d;
-    }
-
-    .pill-btn:disabled {
-      opacity: 0.38;
-      cursor: not-allowed;
-    }
-
-    /* Main Workspace Grid: Canvas + Right Overlays Panel */
-    .workspace-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 310px;
-      gap: 14px;
-      align-items: stretch;
-    }
-
-    /* Viewer Stage */
-    .viewer-panel {
-      background: var(--canvas-bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      position: relative;
-      transition: border-color 0.15s, box-shadow 0.15s;
-    }
-
-    .viewer-panel.dragover {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(94, 194, 230, 0.25);
-    }
-
-    .drop-hint-overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(11, 14, 18, 0.84);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 25;
-      pointer-events: none;
-      border: 1.5px dashed var(--accent);
-      border-radius: var(--radius);
-    }
-
-    .viewer-panel.dragover .drop-hint-overlay {
-      display: flex;
-    }
-
-    .drop-hint-box {
-      text-align: center;
-      padding: 18px 26px;
-      background: var(--surface);
-      border: 1px solid var(--accent-border);
-      border-radius: var(--radius);
-      color: var(--text);
-      font-size: 0.9rem;
-      font-weight: 600;
-    }
-
-    .niivue-wrap {
-      width: 100%;
-      height: clamp(360px, 58vh, 620px);
-      position: relative;
-      background: var(--canvas-bg);
-      overflow: hidden;
-      flex: 1 1 auto;
-    }
-
-    canvas.nv-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      outline: none;
-      cursor: grab;
-      touch-action: none;
-    }
-
-    .niivue-wrap.is-drag-scrolling .nv-canvas {
-      cursor: grabbing;
-    }
-
-    .loading-pill {
-      position: absolute;
-      top: 12px;
-      right: 12px;
-      background: rgba(18, 23, 29, 0.92);
-      border: 1px solid var(--accent-border);
-      color: var(--accent);
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      font-weight: 500;
-      pointer-events: none;
-      display: none;
-      z-index: 15;
-    }
-
-    .viewer-footer {
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-      padding: 8px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 14px;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-    }
-
-    .readout-coords {
-      color: var(--accent);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-
-    .readout-label {
-      color: var(--text-dim);
-    }
-
-    /* Right Panel: Segmentation & Overlays */
-    .overlays-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .panel-header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .panel-title {
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #f0f5fa;
-      margin: 0;
-    }
-
-    .panel-caption {
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      margin: -4px 0 0;
-    }
-
-    /* Toggle Switch */
-    .toggle-switch {
-      position: relative;
-      width: 36px;
-      height: 20px;
-      border-radius: 999px;
-      background: #232c36;
-      border: 1px solid var(--border-strong);
-      flex-shrink: 0;
-      transition: background 0.18s, border-color 0.18s;
-      cursor: pointer;
-    }
-
-    .toggle-switch::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #8b98a5;
-      transition: transform 0.18s, background 0.18s;
-    }
-
-    .toggle-switch.on {
-      background: rgba(94, 194, 230, 0.25);
-      border-color: var(--accent-border);
-    }
-
-    .toggle-switch.on::after {
-      transform: translateX(16px);
-      background: #e6edf3;
-    }
-
-    .overlay-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .overlay-row {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-      color: var(--text-dim);
-      font-family: var(--sans);
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s, color 0.15s;
-      text-align: left;
-      min-height: 44px;
-    }
-
-    .overlay-row:hover:not(:disabled) {
-      border-color: var(--border-strong);
-      background: var(--surface-3);
-      color: var(--text);
-    }
-
-    .overlay-row.active {
-      border-color: rgba(226, 238, 248, 0.36);
-      background: var(--surface-3);
-      color: #ffffff;
-    }
-
-    .overlay-row:disabled {
-      opacity: 0.38;
-      cursor: not-allowed;
-    }
-
-    .overlay-row-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      min-width: 0;
-    }
-
-    .overlay-row-left svg {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-      opacity: 0.78;
-    }
-
-    .overlay-row.active .overlay-row-left svg {
-      opacity: 1;
-      color: var(--accent);
-    }
-
-    .overlay-name {
-      font-size: 0.76rem;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      display: block;
-    }
-
-    .overlay-meta {
-      font-size: 0.69rem;
-      color: var(--text-muted);
-      display: block;
-      margin-top: 1px;
-    }
-
-    /* Opacity Slider */
-    .opacity-block {
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
-    }
-
-    .opacity-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-
-    .opacity-val {
-      font-family: var(--mono);
-      font-size: 0.76rem;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-
-    input[type="range"].clean-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 4px;
-      border-radius: 999px;
-      background: #26303a;
-      outline: none;
-      cursor: pointer;
-    }
-
-    input[type="range"].clean-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      background: #dce5ee;
-      border: 2px solid #0b0e12;
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
-      cursor: pointer;
-    }
-
-    input[type="range"].clean-slider::-moz-range-thumb {
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      background: #dce5ee;
-      border: 2px solid #0b0e12;
-      cursor: pointer;
-    }
-
-    .slider-scale {
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      margin-top: 5px;
-    }
-
-    /* Local Compute Controls (shown on upload or via toggle) */
-    .compute-block {
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    .compute-mode-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-
-    .mode-chip {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 8px;
-      font-size: 0.72rem;
-      color: var(--text-dim);
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .mode-chip input {
-      accent-color: var(--accent);
-      margin: 0;
-    }
-
-    .mode-chip:has(input:checked) {
-      border-color: var(--accent-border);
-      color: var(--text);
-      background: var(--accent-soft);
-    }
-
-    .upload-status {
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      line-height: 1.35;
-    }
-
-    .upload-status.active {
-      color: var(--accent);
-    }
-
-    .recompute-row {
-      display: none;
-      gap: 6px;
-    }
-
-    .recompute-row.visible {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
-
-    /* Compact Legend inside Sidebar */
-    .legend-block {
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-height: 0;
-      flex: 1 1 auto;
-    }
-
-    .legend-list {
-      max-height: 170px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding-right: 4px;
-    }
-
-    .legend-list::-webkit-scrollbar { width: 5px; }
-    .legend-list::-webkit-scrollbar-thumb {
-      background: rgba(186, 206, 224, 0.2);
-      border-radius: 999px;
-    }
-
-    .legend-item {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.74rem;
-      color: var(--text-dim);
-    }
-
-    .legend-item.highlight {
-      color: var(--amber);
-      font-weight: 600;
-    }
-
-    .swatch {
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-      flex-shrink: 0;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-    }
-
-    .cmap-bar {
-      height: 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-    }
-
-    .cmap-inferno {
-      background: linear-gradient(90deg, #000004, #420a68, #932667, #dd513a, #fca50a, #fcffa4);
-    }
-
-    .cmap-viridis {
-      background: linear-gradient(90deg, #440154, #3b528b, #21918c, #5ec962, #fde725);
-    }
-
-    /* Bottom Image Metrics Strip (4-column grid matching reference image) */
-    .metrics-panel {
-      margin-top: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-
-    .metrics-header {
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      background: rgba(255, 255, 255, 0.015);
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 8px rgba(94, 194, 230, 0.65);
-    }
-
-    .metrics-status {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--accent);
-    }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0;
-    }
-
-    .metric-col {
-      padding: 13px 16px;
-      border-right: 1px solid var(--border);
-    }
-
-    .metric-col:last-child {
-      border-right: none;
-    }
-
-    .metric-col-title {
-      font-size: 0.7rem;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-dim);
-      margin: 0 0 8px;
-    }
-
-    .metric-rows {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .metric-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 10px;
-      font-size: 0.76rem;
-    }
-
-    .metric-k {
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-
-    .metric-v {
-      font-family: var(--mono);
-      color: var(--text);
-      font-weight: 500;
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    /* Tab 2: Pipeline Methodology */
-    .method-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .method-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-    }
-
-    .method-card h3 {
-      margin: 0 0 6px;
-      font-size: 0.8rem;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: var(--accent);
-    }
-
-    .method-card p {
-      margin: 0;
-      font-size: 0.8rem;
-      color: var(--text-dim);
-      line-height: 1.5;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface);
-      margin-bottom: 18px;
-    }
-
-    table.summary-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.79rem;
-      min-width: 680px;
-    }
-
-    table.summary-table th, table.summary-table td {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-
-    table.summary-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    table.summary-table th {
-      background: var(--surface-2);
-      color: var(--text-dim);
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      font-weight: 600;
-    }
-
-    table.summary-table td {
-      font-family: var(--mono);
-      font-size: 0.76rem;
-      color: var(--text);
-    }
-
-    .gallery-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 14px;
-    }
-
-    .gallery-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-    }
-
-    .gallery-card h4 {
-      margin: 0 0 4px;
-      font-size: 0.86rem;
-      color: #f0f5fa;
-    }
-
-    .gallery-card p {
-      margin: 0 0 10px;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      color: var(--text-dim);
-    }
-
-    .gallery-card img {
-      width: 100%;
-      height: auto;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: #000;
-      display: block;
-    }
-
-    .gallery-sub {
-      margin-top: 8px;
-      font-size: 0.73rem;
-      color: var(--text-muted);
-    }
-
-    footer {
-      max-width: 1560px;
-      margin: 0 auto;
-      padding: 14px 20px 26px;
-      border-top: 1px solid var(--border);
-      color: var(--text-muted);
-      font-size: 0.74rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-
-    /* Responsive Breakpoints */
-    @media (max-width: 1120px) {
-      .workspace-grid {
-        grid-template-columns: 1fr;
-      }
-      .metrics-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .metric-col:nth-child(2n) {
-        border-right: none;
-      }
-      .metric-col:nth-child(1),
-      .metric-col:nth-child(2) {
-        border-bottom: 1px solid var(--border);
-      }
-      .method-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 768px) {
-      .header-inner {
-        padding: 10px 14px;
-        grid-template-columns: 1fr auto;
-        grid-template-areas:
-          "nav upload"
-          "title title";
-        gap: 10px;
-      }
-      .header-left { grid-area: nav; }
-      .header-right { grid-area: upload; }
-      .header-center {
-        grid-area: title;
-        text-align: left;
-      }
-      .header-center h1 {
-        font-size: 0.88rem;
-        letter-spacing: 0.05em;
-      }
-      .header-subtitle {
-        font-size: 0.71rem;
-      }
-      .container {
-        padding: 10px 14px 22px;
-      }
-      .view-bar {
-        gap: 8px;
-      }
-      .view-bar-group {
-        width: 100%;
-      }
-      .scan-select {
-        flex: 1 1 auto;
-      }
-      .niivue-wrap {
-        height: 50vh;
-        min-height: 310px;
-      }
-      .overlay-list {
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Regional FLAIR MAD/MII Texture &amp; Parcellation Viewer (RSNA 2025)</title>
+    <link rel="stylesheet" href="medview-core.css?v=20261216" />
+    <style>
+      .rsna-method-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
       }
-      .metrics-grid {
+      .rsna-method-card {
+        background: var(--mv-surface);
+        border: 1px solid var(--mv-border);
+        border-radius: var(--mv-radius);
+        padding: 14px;
+      }
+      .rsna-method-card h3 { margin: 0 0 6px; font-size: 13px; color: #f0f6fc; }
+      .rsna-method-card p { margin: 0; font-size: 12px; color: var(--mv-text-dim); line-height: 1.55; }
+      .rsna-table-wrap {
+        background: var(--mv-surface);
+        border: 1px solid var(--mv-border);
+        border-radius: var(--mv-radius);
+        overflow-x: auto;
+        margin-bottom: 18px;
+      }
+      .rsna-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .rsna-table th, .rsna-table td {
+        padding: 9px 11px;
+        border-bottom: 1px solid var(--mv-border);
+        text-align: left;
+        white-space: nowrap;
+      }
+      .rsna-table th {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--mv-text-dim);
+        background: var(--mv-surface-2);
+      }
+      .rsna-gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 14px;
+      }
+      .rsna-gallery-card {
+        background: var(--mv-surface);
+        border: 1px solid var(--mv-border);
+        border-radius: var(--mv-radius);
+        padding: 12px;
+      }
+      .rsna-gallery-card h4 { margin: 0 0 4px; font-size: 13px; color: #f0f6fc; }
+      .rsna-gallery-card p { margin: 0 0 8px; font-size: 11px; color: var(--mv-text-dim); font-family: var(--mv-mono); }
+      .rsna-gallery-card img { width: 100%; border-radius: 6px; border: 1px solid var(--mv-border); display: block; }
+      .rsna-drop-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(4, 9, 20, 0.86);
+        border: 2px dashed var(--mv-accent);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 40;
+        pointer-events: none;
+        font-weight: 600;
+        color: #ffffff;
+      }
+      .mv-stage-wrap.dragover .rsna-drop-overlay { display: flex; }
+      .rsna-quad-hud {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 5;
+        display: grid;
+      }
+      .rsna-quad-hud.mode-multi_3d {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr 1fr;
+      }
+      .rsna-quad-hud.mode-multi_row {
+        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-rows: 1fr;
+      }
+      .rsna-quad-hud.mode-single {
         grid-template-columns: 1fr;
+        grid-template-rows: 1fr;
       }
-      .metric-col {
-        border-right: none;
-        border-bottom: 1px solid var(--border);
+      .rsna-quad-cell {
+        position: relative;
+        border-right: 1px solid rgba(26, 45, 74, 0.85);
+        border-bottom: 1px solid rgba(26, 45, 74, 0.85);
+        min-width: 0;
+        min-height: 0;
       }
-      .metric-col:last-child {
-        border-bottom: none;
+      .rsna-quad-hud.mode-single .rsna-quad-cell {
+        border: none;
       }
-    }
+      #nv-annotations { position: absolute; inset: 0; pointer-events: none; z-index: 9; }
+      #nv-annotations .mv-annot-canvas { display: none; inset: auto; }
+      #nv-annotations .mv-annot-canvas[data-visible] { display: block; }
+      #nv-main { touch-action: none; }
+      .rsna-quad-hud .mv-hud-tr { z-index: 1; }
+      .rsna-quad-hud .mv-hud-tl { max-width: 58%; }
+      .rsna-quad-hud .mv-hud-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      @media (max-width: 820px) { .rsna-method-grid { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div id="medview-root"></div>
+    <input id="rsna-file-input" type="file" accept=".nii,.nii.gz" hidden />
 
-    @media (max-width: 480px) {
-      .overlay-list {
-        grid-template-columns: 1fr;
-      }
-      .pill-btn {
-        padding: 6px 9px;
-        font-size: 0.74rem;
-      }
-      .upload-btn span {
-        display: inline;
-      }
-    }
-  </style>
-</head>
-<body>
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="header-left">
-        <nav class="nav-pill-group" role="tablist" aria-label="Primary sections">
-          <button class="tab-btn active" data-tab="tab-viewer" role="tab" aria-selected="true">Viewer</button>
-          <button class="tab-btn" data-tab="tab-gallery" role="tab" aria-selected="false">Methodology</button>
-        </nav>
-      </div>
+    <script src="vendor/niivue/niivue.umd.js"></script>
+    <script src="medview-core.js?v=20261216"></script>
+    <script>
+      (async function () {
+        "use strict";
 
-      <div class="header-center">
-        <h1>Regional FLAIR MAD/MII Texture &amp; Parcellation Viewer</h1>
-        <p class="header-subtitle">
-          Texture biomarkers and 3D parcellation of FLAIR brain MRI
-        </p>
-      </div>
+        const assetUrl = (path) => new URL(path, document.baseURI).href;
+        const response = await fetch(assetUrl("examples/manifest.json"));
+        if (!response.ok) throw new Error("Could not load the FLAIR example catalog.");
+        const manifest = await response.json();
+        const [synthLut, hoLut] = await Promise.all([manifest.luts.synthseg, manifest.luts.atlas].map(async (path) => {
+          const lutResponse = await fetch(assetUrl(path));
+          if (!lutResponse.ok) throw new Error("Could not load an example segmentation lookup.");
+          return lutResponse.json();
+        }));
+        let currentScan = manifest.scans[0];
+        let renderedScan = null;
+        let activeSegId = "mad";
+        let computeMode = "axial";
+        let lastCoordMm = null;
+        let baseWindow = currentScan.display_ranges.flair;
+        let loadRequest = 0;
+        let uploading = false;
+        let selectionFocus = null;
+        const SEG_IDS = ["mad", "mii", "synthseg", "atlas"];
+        const PLANES = ["axial", "coronal", "sagittal"];
+        const AXES = { axial: 2, coronal: 1, sagittal: 0 };
+        const QUALITY_COLORS = { mad: "inferno", mii: "viridis" };
+        const volumeCache = new WeakMap();
+        const originalImages = new WeakMap();
 
-      <div class="header-right">
-        <input id="file-input" type="file" accept=".nii,.nii.gz,.gz" style="display:none;" />
-        <button id="btn-upload-nii" class="upload-btn" type="button" title="Drop or select a FLAIR .nii / .nii.gz volume (100% client-side)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          <span>Upload NIfTI</span>
-        </button>
-      </div>
-    </div>
-  </header>
+        const BASE_MAPS = [{ id: "flair", name: "FLAIR" }];
 
-  <main class="container">
-    <!-- TAB 1: INTERACTIVE VIEWER -->
-    <section id="tab-viewer" class="tab-pane active">
-      <div class="view-bar">
-        <div class="view-bar-group">
-          <span class="bar-label">Scan</span>
-          <select id="scan-select" class="scan-select" aria-label="Select scan"></select>
-        </div>
+        const TEXTURE_BANDS = [
+          { id: "hipp", name: "Hippocampus ROI", color: "#facc15", search: "hippocampus medial temporal" },
+          { id: "low", name: "Low Intensity Band (0–33%)", color: "#420a68", search: "low" },
+          { id: "mid", name: "Mid Intensity Band (33–66%)", color: "#dd513a", search: "mid" },
+          { id: "high", name: "High Intensity Band (66–100%)", color: "#fcffa4", search: "high" },
+        ];
 
-        <div class="view-bar-group" id="plane-buttons">
-          <span class="bar-label">View</span>
-          <button class="pill-btn" data-plane="axial" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
-            Axial
-          </button>
-          <button class="pill-btn" data-plane="coronal" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-            Coronal
-          </button>
-          <button class="pill-btn" data-plane="sagittal" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 3v18"/></svg>
-            Sagittal
-          </button>
-          <button class="pill-btn" data-plane="multi_row" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="5" height="14" rx="1"/><rect x="9.5" y="5" width="5" height="14" rx="1"/><rect x="16" y="5" width="5" height="14" rx="1"/></svg>
-            Multiplanar
-          </button>
-          <button class="pill-btn active" data-plane="multi_3d" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><path d="M17 13l4 2.3v4.4L17 22l-4-2.3v-4.4L17 13z"/></svg>
-            MPR + 3D
-          </button>
-        </div>
+        const labelMap = (lut) => new Map(lut.I.map((id, i) => [
+          id, { name: lut.labels[i], color: `rgb(${lut.R[i]},${lut.G[i]},${lut.B[i]})` },
+        ]));
+        const synthMap = labelMap(synthLut);
+        const hoMap = labelMap(hoLut);
 
-        <div class="view-bar-group">
-          <button id="btn-hipp-jump" class="pill-btn accent-pill" type="button">Hippocampus</button>
-          <button id="btn-colorbar" class="pill-btn" type="button">Colorbar</button>
-        </div>
-      </div>
+        function availableLabels(segId, map) {
+          const data = volumeCache.get(currentScan)?.data;
+          const labels = data?.labels[segId] || [];
+          return labels.map((id) => {
+            const { name, color } = map.get(id) || { name: `Label ${id}`, color: "#5ec2e6" };
+            return { id, name, title: `${id}: ${name}`, color, search: `${id} ${name}` };
+          });
+        }
 
-      <div class="workspace-grid">
-        <!-- Viewer Canvas Stage -->
-        <div id="dropzone" class="viewer-panel">
-          <div class="drop-hint-overlay">
-            <div class="drop-hint-box">Drop FLAIR (.nii / .nii.gz) to compute 3D MAD &amp; MII locally</div>
-          </div>
-          <div class="niivue-wrap" title="Drag up/down to scroll slices · Click to inspect voxel · Right-drag adjusts contrast">
-            <div id="loading-main" class="loading-pill">Loading NIfTI...</div>
-            <canvas id="nv-main" class="nv-canvas"></canvas>
-          </div>
-          <div class="viewer-footer">
-            <span id="readout-coords" class="readout-coords">Drag ↕ scroll slices · Click inspect · Right-drag contrast</span>
-            <span id="readout-label" class="readout-label">Overlay: MAD (40%)</span>
-          </div>
-        </div>
+        function textureLabels(segId) {
+          const data = volumeCache.get(currentScan)?.data;
+          return TEXTURE_BANDS.filter(({ id }) => data?.targets[segId]?.[id]);
+        }
 
-        <!-- Right Sidebar: Segmentation & Overlays -->
-        <aside class="overlays-panel">
-          <div class="panel-header-row">
-            <h2 class="panel-title">Segmentation &amp; Overlays</h2>
-            <button id="btn-master-overlay" class="toggle-switch on" type="button" role="switch" aria-checked="true" aria-label="Toggle overlay visibility"></button>
-          </div>
-          <p class="panel-caption">Base FLAIR grayscale with active overlay</p>
+        function patientChoices() {
+          return manifest.scans.map((scan) => ({
+            id: scan.id, label: scan.rawFile ? scan.label : scan.id, sub: scan.source || "",
+          }));
+        }
 
-          <div class="overlay-list" id="overlay-buttons">
-            <button class="overlay-row active" data-overlay="mad" type="button">
-              <span class="overlay-row-left">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                <span>
-                  <span class="overlay-name">MAD Texture</span>
-                  <span class="overlay-meta">Mantel 3×3 · Inferno</span>
-                </span>
-              </span>
-              <span class="toggle-switch on" aria-hidden="true"></span>
-            </button>
+        function activateSegmentation(segId) {
+          const next = segId === activeSegId ? selectionFocus : null;
+          selectionFocus = next;
+          activeSegId = segId;
+          for (const id of SEG_IDS) {
+            shell.syncSegState(id, { enabled: id === segId, selectedLabel: id === segId ? next?.id ?? null : null, refreshLabels: true });
+          }
+        }
 
-            <button class="overlay-row" data-overlay="mii" type="button">
-              <span class="overlay-row-left">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 3a9 9 0 0 0 0 18 9 9 0 0 0 0-18z" stroke-dasharray="3 3"/></svg>
-                <span>
-                  <span class="overlay-name">MII Texture</span>
-                  <span class="overlay-meta">LBP 3×3 · Viridis</span>
-                </span>
-              </span>
-              <span class="toggle-switch" aria-hidden="true"></span>
-            </button>
+        // Build MedView Shell
+        const shell = new MedView.MedViewShell({
+          root: "#medview-root",
+          title: "Regional FLAIR MAD/MII Biomarkers",
+          modality: "MRI",
+          singleCanvasHost: true,
+          transformActions: ["reset", "invert", "cine"],
+          patients: patientChoices(),
+          supportsUpload: true,
+          uploadLabel: "Upload patient (.nii / .nii.gz)",
+          baseMaps: BASE_MAPS,
+          segmentations: [
+            {
+              id: "mad",
+              name: "Macrostructural Damage",
+              enabled: true,
+              opacity: 0.4,
+              singleColLabels: true,
+              labelSearchPlaceholder: "ROIs or intensity bands",
+              allowAllOption: true,
+              getLabels: () => textureLabels("mad"),
+              renderCustom: (slot) => {
+                slot.innerHTML = `
+                  <div class="mv-cmap-bar mv-cmap-inferno"></div>
+                  <div class="mv-field-row" style="margin-top:3px;"><span id="mad-min">9.3</span><span id="mad-max">219.5</span></div>
+                  <div style="margin-top:6px;">
+                    <div class="mv-field-row"><span>Upload compute mode</span></div>
+                    <div class="mv-pill-row" style="grid-template-columns:1fr 1fr;">
+                      <button type="button" class="mv-mini-pill active" data-cmode="axial">Axial only</button>
+                      <button type="button" class="mv-mini-pill" data-cmode="full">3-plane average</button>
+                    </div>
+                  </div>
+                `;
+                slot.querySelectorAll("[data-cmode]").forEach((b) => {
+                  b.addEventListener("click", () => {
+                    computeMode = b.dataset.cmode;
+                    slot.querySelectorAll("[data-cmode]").forEach((x) => x.classList.toggle("active", x === b));
+                    if (currentScan?.rawFile) handleUploadedNifti(currentScan.rawFile, currentScan);
+                  });
+                });
+              },
+            },
+            {
+              id: "mii",
+              name: "Microstructural Integrity",
+              enabled: false,
+              opacity: 0.4,
+              singleColLabels: true,
+              labelSearchPlaceholder: "ROIs or intensity bands",
+              allowAllOption: true,
+              getLabels: () => textureLabels("mii"),
+              renderCustom: (slot) => {
+                slot.innerHTML = `
+                  <div class="mv-cmap-bar mv-cmap-viridis"></div>
+                  <div class="mv-field-row" style="margin-top:3px;"><span id="mii-min">0.0</span><span id="mii-max">255.0</span></div>
+                `;
+              },
+            },
+            {
+              id: "synthseg",
+              name: "SynthSeg",
+              enabled: false,
+              opacity: 0.4,
+              singleColLabels: true,
+              allowAllOption: true,
+              labelSearchPlaceholder: "FreeSurfer ROIs (e.g. Hippocampus)",
+              getLabels: () => availableLabels("synthseg", synthMap),
+            },
+            {
+              id: "atlas",
+              name: "Harvard-Oxford",
+              enabled: false,
+              opacity: 0.4,
+              singleColLabels: true,
+              allowAllOption: true,
+              labelSearchPlaceholder: "Atlas regions (e.g. Thalamus)",
+              getLabels: () => availableLabels("atlas", hoMap),
+            },
+          ],
+          mmPerPixel: (plane, fallback) => {
+            const tile = nvMain?.screenSlices.find((slice) => slice.axCorSag === PLANES.indexOf(plane));
+            const width = Math.abs(tile?.leftTopWidthHeight[2] || 0);
+            return width && tile.fovMM?.[0] ? Math.abs(tile.fovMM[0]) * nvMain.uiData.dpr / width : 192 / fallback;
+          },
+          onPatientChange: (id) => {
+            if (uploading) {
+              shell.renderPatients(patientChoices(), currentScan.id);
+              return;
+            }
+            currentScan = manifest.scans.find((scan) => scan.id === id) || manifest.scans[0];
+            selectionFocus = null;
+            activateSegmentation(activeSegId);
+            renderMainViewer();
+          },
+          onUploadRequest: () => document.getElementById("rsna-file-input").click(),
+          onLayoutChange: (layoutId) => applyPlane(nvMain, layoutId),
+          onCrosshairsChange: (on) => {
+            if (!nvMain) return;
+            nvMain.setCrosshairWidth(on ? 1.0 : 0.0);
+          },
+          onWLPreset: (p) => {
+            if (!nvMain?.volumes?.[0]) return;
+            const span = Math.max(0.1, (0.96 / p.contrast));
+            const mid = 0.5 - p.levelShift * 0.003;
+            nvMain.volumes[0].cal_min = Math.max(0, mid - span / 2);
+            nvMain.volumes[0].cal_max = Math.min(1.2, mid + span / 2);
+            nvMain.updateGLVolume();
+            renderQuadHud(shell.state.layout);
+          },
+          onTransform: (action) => {
+            if (!nvMain?.volumes[0]) return;
+            const base = nvMain.volumes[0];
+            if (action === "invert") {
+              base.colormapInvert = !base.colormapInvert;
+              nvMain.updateGLVolume();
+            } else if (action === "cineStep") {
+              const axis = AXES[shell.state.layout] ?? 2;
+              const dim = base.dimsRAS[axis + 1];
+              setSlice(axis, (sliceIndex(axis) + 1) % dim);
+            }
+          },
+          onReset: () => {
+            if (!nvMain?.volumes[0]) return;
+            nvMain.setScale(1);
+            nvMain.setRenderAzimuthElevation(...defaultCamera);
+            nvMain.scene.pan2Dxyzmm = [0, 0, 0, 1];
+            const base = nvMain.volumes[0];
+            [base.cal_min, base.cal_max] = baseWindow;
+            base.colormapInvert = false;
+            nvMain.setRadiologicalConvention(true);
+            nvMain.updateGLVolume();
+            setDefaultCrosshair();
+            shell.setLayout("multi_3d");
+            syncCrosshair();
+          },
+          onCapture: () => {
+            if (!nvMain?.volumes[0]) return;
+            nvMain.saveScene(`${currentScan.id}_snapshot.png`);
+          },
+          onMasterSegToggle: () => updateActiveOpacity(),
+          onSegToggle: (segId, enabled) => {
+            if (enabled) {
+              activateSegmentation(segId);
+              renderMainViewer();
+            } else if (segId === activeSegId) {
+              updateActiveOpacity();
+            }
+          },
+          onSegOpacity: (segId) => {
+            if (segId === activeSegId) updateActiveOpacity();
+          },
+          onSegLabelSelect: (segId, labelId, label) => highlightAndJumpToROI(segId, labelId, label),
+          onCameraPreset: (val) => {
+            if (!nvMain) return;
+            const [az, el] = val.split(",").map(Number);
+            nvMain.setRenderAzimuthElevation(az, el);
+          },
+          onMethodologyToggle: (open) => {
+            if (!open && nvMain?.resizeListener) nvMain.resizeListener();
+          },
+        });
 
-            <button class="overlay-row" data-overlay="synthseg" type="button">
-              <span class="overlay-row-left">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9.5 2a4.5 4.5 0 0 0-4.5 4.5c0 1 .3 1.9.9 2.7A4.5 4.5 0 0 0 6 17.5V19a3 3 0 0 0 6 0V5a3 3 0 0 0-2.5-3z"/><path d="M14.5 2A4.5 4.5 0 0 1 19 6.5c0 1-.3 1.9-.9 2.7a4.5 4.5 0 0 1-.1 8.3V19a3 3 0 0 1-6 0V5a3 3 0 0 1 2.5-3z"/></svg>
-                <span>
-                  <span class="overlay-name">SynthSeg 2.0</span>
-                  <span class="overlay-meta">FreeSurfer 32 ROIs</span>
-                </span>
-              </span>
-              <span class="toggle-switch" aria-hidden="true"></span>
-            </button>
-
-            <button class="overlay-row" data-overlay="atlas" type="button">
-              <span class="overlay-row-left">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-                <span>
-                  <span class="overlay-name">Atlas Labels</span>
-                  <span class="overlay-meta">Harvard-Oxford · SyN</span>
-                </span>
-              </span>
-              <span class="toggle-switch" aria-hidden="true"></span>
-            </button>
-          </div>
-
-          <div class="opacity-block">
-            <div class="opacity-header">
-              <span class="bar-label" style="margin:0;">Overlay Opacity</span>
-              <span id="opacity-val" class="opacity-val">40%</span>
+        // Build full-bleed single-canvas NiiVue stage with right-edge slice scrubber + annotation overlay
+        shell.els.stage.className = "mv-stage single-canvas-host";
+        shell.els.stage.innerHTML = `
+          <section class="mv-pane active-pane" id="rsna-pane">
+            <div class="mv-pane-canvas-host mv-niivue-host" id="nv-wrap">
+              <canvas id="nv-main" class="mv-img-canvas"></canvas>
+              <div class="rsna-quad-hud mode-multi_3d" id="rsna-quad-hud"></div>
+              <div id="nv-annotations">
+                ${PLANES.map((plane) => `<canvas class="mv-annot-canvas" data-plane="${plane}"></canvas>`).join("")}
+              </div>
             </div>
-            <input id="opacity-slider" class="clean-slider" type="range" min="0.0" max="1.0" step="0.05" value="0.40" aria-label="Overlay opacity" />
-            <div class="slider-scale"><span>0%</span><span>100%</span></div>
-          </div>
-
-          <div class="compute-block">
-            <span class="bar-label" style="margin:0;">Local Upload Compute</span>
-            <div class="compute-mode-row">
-              <label class="mode-chip"><input type="radio" name="compute-mode" value="axial" checked /> Axial (3×)</label>
-              <label class="mode-chip"><input type="radio" name="compute-mode" value="full" /> 3-Plane</label>
+            <div class="mv-scrubber" id="scrub-nv" title="Drag to scroll slices">
+              <div class="mv-scrubber-track"></div>
+              <div class="mv-scrubber-thumb"></div>
             </div>
-            <div id="recompute-row" class="recompute-row">
-              <button id="btn-recompute-3plane" class="pill-btn" type="button" style="justify-content:center;min-height:32px;font-size:0.72rem;">Recompute 3-Plane</button>
-              <button id="btn-recompute-axial" class="pill-btn" type="button" style="justify-content:center;min-height:32px;font-size:0.72rem;">Recompute Axial</button>
-            </div>
-            <div id="upload-status" class="upload-status">Client-side · Drop .nii/.nii.gz onto viewer</div>
-          </div>
+          </section>
+          <div class="rsna-drop-overlay">Drop FLAIR (.nii / .nii.gz) to compute 3D MAD &amp; MII locally</div>
+        `;
 
-          <div class="legend-block">
-            <span id="side-legend-title" class="bar-label" style="margin:0;">Overlay Scale</span>
-            <div id="side-legend" class="legend-list"></div>
-          </div>
-        </aside>
-      </div>
+        const nvCanvas = document.getElementById("nv-main");
+        const wrap = document.getElementById("nv-wrap");
+        const scrubNv = document.getElementById("scrub-nv");
+        const annotationCanvases = [...document.querySelectorAll("#nv-annotations canvas")];
 
-      <!-- Bottom 4-Column Image Metrics Strip -->
-      <section class="metrics-panel" aria-label="Image Metrics">
-        <div class="metrics-header">
-          <h2 class="panel-title">Image Metrics</h2>
-          <span class="status-dot" aria-hidden="true"></span>
-          <span id="metrics-status" class="metrics-status">INITIALIZING</span>
-        </div>
-        <div class="metrics-grid">
-          <div class="metric-col">
-            <h3 class="metric-col-title">Acquisition</h3>
-            <div id="metrics-acq" class="metric-rows"></div>
-          </div>
-          <div class="metric-col">
-            <h3 class="metric-col-title">Hippocampal Parcellation</h3>
-            <div id="metrics-seg" class="metric-rows"></div>
-          </div>
-          <div class="metric-col">
-            <h3 class="metric-col-title">Texture Biomarkers</h3>
-            <div id="metrics-tex" class="metric-rows"></div>
-          </div>
-          <div class="metric-col">
-            <h3 class="metric-col-title">Coordinates &amp; Readout</h3>
-            <div id="metrics-coord" class="metric-rows"></div>
-          </div>
-        </div>
-      </section>
-    </section>
-
-    <!-- TAB 2: PIPELINE METHODOLOGY -->
-    <section id="tab-gallery" class="tab-pane">
-      <div class="method-grid">
-        <div class="method-card">
-          <h3>1. Texture Feature Maps (MAD &amp; MII)</h3>
-          <p>
-            Macrostructural Damage (MAD, 3×3 Mantel spatial gradient) and Microstructural Integrity (MII, 3×3 Local Binary Pattern) computed slicewise on skull-stripped, z-normalized 3D FLAIR volumes.
-          </p>
-        </div>
-        <div class="method-card">
-          <h3>2. SynthSeg 2.0 Parcellation (ONNX)</h3>
-          <p>
-            Contrast-agnostic 3D U-Net segmentation run directly on 1mm-resampled native FLAIR scans via <code>synthseg2.onnx</code>, labeling 32 FreeSurfer ROIs including Left/Right Hippocampus (17, 53).
-          </p>
-        </div>
-        <div class="method-card">
-          <h3>3. Atlas Registration (ANTs SyN)</h3>
-          <p>
-            ANTsPy SyN nonlinearly registers MNI152 FLAIR to native FLAIR and warps the Harvard-Oxford Subcortical Atlas (labels 1–21; Hippocampus 9, 19) with nearest-neighbor interpolation.
-          </p>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table class="summary-table">
-          <thead>
-            <tr>
-              <th>Scan ID</th>
-              <th>Source</th>
-              <th>Resolution (mm)</th>
-              <th>SynthSeg Hipp (L/R vox)</th>
-              <th>Atlas Hipp (L/R vox)</th>
-              <th>Hipp Dice</th>
-              <th>Hipp MAD</th>
-              <th>Hipp MII</th>
-            </tr>
-          </thead>
-          <tbody id="summary-tbody"></tbody>
-        </table>
-      </div>
-
-      <div id="png-gallery" class="gallery-grid"></div>
-    </section>
-  </main>
-
-  <footer>
-    <span>Powered by <a href="https://github.com/niivue/niivue" target="_blank" rel="noopener">NiiVue</a> (BSD-2-Clause) · OpenNeuro <code>ds003592</code> &amp; Harvard-Oxford Subcortical Atlas</span>
-    <span>RSNA 2025 FLAIR Biomarker Demo</span>
-  </footer>
-
-  <script src="vendor/niivue/niivue.umd.js"></script>
-  <script>
-    (async function () {
-      "use strict";
-
-      // Resolve relative assets when hosted on GitHub Pages / localhost, or remote GitHub Pages in preview
-      const IS_LOCAL_HOST =
-        window.location.hostname === "matthewcso.github.io" ||
-        window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1";
-      const ASSET_BASE = IS_LOCAL_HOST
-        ? ""
-        : "https://matthewcso.github.io/rsna2025-flair-biomarkers-demo/";
-
-      function assetUrl(rel) {
-        if (!rel) return rel;
-        if (/^(https?:|blob:|data:)/i.test(rel)) return rel;
-        return ASSET_BASE + rel;
-      }
-
-      let manifest = null;
-      let synthLut = null;
-      let hoLut = null;
-      const synthMap = new Map();
-      const hoMap = new Map();
-
-      let currentScan = null;
-      let currentOverlay = "mad";
-      let overlayEnabled = true;
-      let lastNonZeroOpacity = 0.40;
-      let overlayOpacity = 0.40;
-      let currentPlane = window.innerWidth < 900 ? "axial" : "multi_3d";
-      let showColorbar = false;
-      let lastCoordMm = null;
-      let lastReadoutLabel = "MAD (40%)";
-
-      const FALLBACK_MANIFEST = {
-  "generated_by": "00c_build_processed_examples.py",
-  "luts": {
-    "synthseg": "examples/luts/freesurfer_synthseg_lut.json",
-    "atlas": "examples/luts/harvard_oxford_lut.json"
-  },
-  "scans": [
-    {
-      "id": "sub-01",
-      "label": "sub-01 \u2014 OpenNeuro ds003592, 21y F",
-      "source": "OpenNeuro ds003592 (Y, 21y, F)",
-      "age": "21",
-      "sex": "F",
-      "shape": [
-        256,
-        256,
-        46
-      ],
-      "zooms_mm": [
-        0.84,
-        0.84,
-        3.0
-      ],
-      "hipp_mm": [
-        -22.02,
-        12.56,
-        -36.05
-      ],
-      "metrics": {
-        "synth_l_vox": 2084,
-        "synth_r_vox": 2000,
-        "atlas_l_vox": 1709,
-        "atlas_r_vox": 1694,
-        "hipp_dice": 0.688,
-        "hipp_mad_mean": 37.823,
-        "hipp_mii_mean": 95.74,
-        "wb_mad_mean": 53.489,
-        "wb_mii_mean": 124.17
-      },
-      "display_ranges": {
-        "flair": [
-          0.02,
-          0.98
-        ],
-        "mad": [
-          9.33,
-          219.45
-        ],
-        "mii": [
-          0.0,
-          255.0
-        ]
-      },
-      "files": {
-        "flair": "examples/sub-01/sub-01_FLAIR.nii.gz",
-        "mad": "examples/sub-01/sub-01_MAD.nii.gz",
-        "mii": "examples/sub-01/sub-01_MII.nii.gz",
-        "synthseg": "examples/sub-01/sub-01_synthseg_labels.nii.gz",
-        "atlas": "examples/sub-01/sub-01_atlas_labels.nii.gz",
-        "gif_3x3": "examples/sub-01/sub-01_3x3_flair_mad_mii_scroll.gif",
-        "png_5x3": "examples/sub-01/sub-01_methodology_5x3.png"
-      }
-    },
-    {
-      "id": "sub-02",
-      "label": "sub-02 \u2014 OpenNeuro ds003592, 73y F",
-      "source": "OpenNeuro ds003592 (O, 73y, F)",
-      "age": "73",
-      "sex": "F",
-      "shape": [
-        256,
-        256,
-        42
-      ],
-      "zooms_mm": [
-        0.84,
-        0.84,
-        3.0
-      ],
-      "hipp_mm": [
-        -22.2,
-        6.67,
-        -30.52
-      ],
-      "metrics": {
-        "synth_l_vox": 1515,
-        "synth_r_vox": 1532,
-        "atlas_l_vox": 1397,
-        "atlas_r_vox": 1458,
-        "hipp_dice": 0.636,
-        "hipp_mad_mean": 47.721,
-        "hipp_mii_mean": 97.69,
-        "wb_mad_mean": 64.059,
-        "wb_mii_mean": 126.4
-      },
-      "display_ranges": {
-        "flair": [
-          0.02,
-          0.98
-        ],
-        "mad": [
-          10.34,
-          234.56
-        ],
-        "mii": [
-          0.0,
-          255.0
-        ]
-      },
-      "files": {
-        "flair": "examples/sub-02/sub-02_FLAIR.nii.gz",
-        "mad": "examples/sub-02/sub-02_MAD.nii.gz",
-        "mii": "examples/sub-02/sub-02_MII.nii.gz",
-        "synthseg": "examples/sub-02/sub-02_synthseg_labels.nii.gz",
-        "atlas": "examples/sub-02/sub-02_atlas_labels.nii.gz",
-        "gif_3x3": "examples/sub-02/sub-02_3x3_flair_mad_mii_scroll.gif",
-        "png_5x3": "examples/sub-02/sub-02_methodology_5x3.png"
-      }
-    },
-    {
-      "id": "sub-03",
-      "label": "sub-03 \u2014 OpenNeuro ds003592, 77y F",
-      "source": "OpenNeuro ds003592 (O, 77y, F)",
-      "age": "77",
-      "sex": "F",
-      "shape": [
-        256,
-        256,
-        42
-      ],
-      "zooms_mm": [
-        0.84,
-        0.84,
-        3.0
-      ],
-      "hipp_mm": [
-        -24.79,
-        7.23,
-        -8.4
-      ],
-      "metrics": {
-        "synth_l_vox": 1844,
-        "synth_r_vox": 1854,
-        "atlas_l_vox": 1529,
-        "atlas_r_vox": 1697,
-        "hipp_dice": 0.689,
-        "hipp_mad_mean": 37.012,
-        "hipp_mii_mean": 107.59,
-        "wb_mad_mean": 55.81,
-        "wb_mii_mean": 125.71
-      },
-      "display_ranges": {
-        "flair": [
-          0.02,
-          0.98
-        ],
-        "mad": [
-          10.64,
-          206.12
-        ],
-        "mii": [
-          0.0,
-          255.0
-        ]
-      },
-      "files": {
-        "flair": "examples/sub-03/sub-03_FLAIR.nii.gz",
-        "mad": "examples/sub-03/sub-03_MAD.nii.gz",
-        "mii": "examples/sub-03/sub-03_MII.nii.gz",
-        "synthseg": "examples/sub-03/sub-03_synthseg_labels.nii.gz",
-        "atlas": "examples/sub-03/sub-03_atlas_labels.nii.gz",
-        "gif_3x3": "examples/sub-03/sub-03_3x3_flair_mad_mii_scroll.gif",
-        "png_5x3": "examples/sub-03/sub-03_methodology_5x3.png"
-      }
-    }
-  ]
-};
-
-      let nvMain = null;
-      if (typeof niivue !== "undefined") {
-        nvMain = new niivue.Niivue({
+        const nvMain = new niivue.Niivue({
           isResizeCanvas: true,
-          backColor: [0.027, 0.039, 0.051, 1],
-          show3Dcrosshair: false,
-          crosshairWidth: 0,
+          backColor: [0, 0, 0, 1],
+          show3Dcrosshair: true,
+          crosshairWidth: 1,
           crosshairColor: [0.37, 0.76, 0.9, 0.85],
           multiplanarLayout: niivue.MULTIPLANAR_TYPE.GRID,
+          multiplanarEqualSize: true,
+          multiplanarPadPixels: 6,
           multiplanarShowRender: niivue.SHOW_RENDER.ALWAYS,
+          isCornerOrientationText: false,
           isRadiologicalConvention: true,
           sagittalNoseLeft: true,
           isColorbar: false,
           dragAndDropEnabled: false,
+          dragMode: niivue.DRAG_MODE.none,
+          isForceMouseClickToVoxelCenters: true,
         });
-      }
+        await nvMain.attachToCanvas(nvCanvas);
+        const defaultCamera = [nvMain.scene.renderAzimuth, nvMain.scene.renderElevation];
 
-      function buildLabelMap(lut, outMap) {
-        for (let i = 0; i < lut.I.length; i++) {
-          outMap.set(lut.I[i], {
-            name: lut.labels[i],
-            r: lut.R[i],
-            g: lut.G[i],
-            b: lut.B[i],
+        for (const canvas of annotationCanvases) {
+          const plane = canvas.dataset.plane;
+          const sliceType = PLANES.indexOf(plane);
+          shell.annotations.registerCanvas(plane, canvas, () => sliceIndex(AXES[plane]), {
+            fromCanvasPoint(point) {
+              const tile = nvMain.screenSlices.findIndex((slice) => slice.axCorSag === sliceType);
+              if (tile < 0) return null;
+              const host = nvCanvas.getBoundingClientRect();
+              const rect = canvas.getBoundingClientRect();
+              const x = (rect.left - host.left + point.x * rect.width) * nvMain.uiData.dpr;
+              const y = (rect.top - host.top + point.y * rect.height) * nvMain.uiData.dpr;
+              const frac = nvMain.screenXY2TextureFrac(x, y, tile);
+              return frac[0] >= 0 ? { x: frac[0], y: frac[1], z: frac[2] } : null;
+            },
+            toCanvasPoint(point) {
+              const tile = nvMain.frac2canvasPosWithTile([point.x, point.y, point.z], sliceType);
+              if (!tile?.pos) return null;
+              const host = nvCanvas.getBoundingClientRect();
+              const rect = canvas.getBoundingClientRect();
+              if (rect.width <= 0 || rect.height <= 0) return null;
+              return {
+                x: (tile.pos[0] / nvMain.uiData.dpr + host.left - rect.left) / rect.width,
+                y: (tile.pos[1] / nvMain.uiData.dpr + host.top - rect.top) / rect.height,
+              };
+            },
           });
         }
-      }
+        new ResizeObserver(() => {
+          if (!wrap.clientWidth || !wrap.clientHeight) return;
+          nvMain.resizeListener();
+          shell.annotations.redrawAll();
+        }).observe(wrap);
 
-      async function loadConfig() {
-        try {
-          const [mResp, sResp, hResp] = await Promise.all([
-            fetch(assetUrl("examples/manifest.json")),
-            fetch(assetUrl("examples/luts/freesurfer_synthseg_lut.json")),
-            fetch(assetUrl("examples/luts/harvard_oxford_lut.json")),
-          ]);
-          if (!mResp.ok || !sResp.ok || !hResp.ok) {
-            throw new Error("Manifest or LUT HTTP error");
-          }
-          manifest = await mResp.json();
-          synthLut = await sResp.json();
-          hoLut = await hResp.json();
-          buildLabelMap(synthLut, synthMap);
-          buildLabelMap(hoLut, hoMap);
-        } catch (err) {
-          manifest = JSON.parse(JSON.stringify(FALLBACK_MANIFEST));
-          synthLut = { I: [0, 17, 53], labels: ["Background", "Left-Hippocampus", "Right-Hippocampus"], R: [0, 220, 220], G: [0, 216, 216], B: [0, 20, 20] };
-          hoLut = { I: [0, 9, 19], labels: ["Background", "Left Hippocampus", "Right Hippocampus"], R: [0, 250, 250], G: [0, 204, 204], B: [0, 21, 21] };
-          buildLabelMap(synthLut, synthMap);
-          buildLabelMap(hoLut, hoMap);
+        function sliceIndex(axis) {
+          const dim = nvMain.volumes[0]?.dimsRAS[axis + 1] || 1;
+          return Math.min(dim - 1, Math.max(0, Math.round(nvMain.scene.crosshairPos[axis] * dim - 0.5)));
         }
-      }
 
-      function syncPlaneButtons() {
-        document.querySelectorAll("#plane-buttons .pill-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.plane === currentPlane);
-        });
-      }
+        function setSlice(axis, index) {
+          const dim = nvMain.volumes[0]?.dimsRAS[axis + 1] || 1;
+          nvMain.scene.crosshairPos[axis] = (Math.min(dim - 1, Math.max(0, index)) + 0.5) / dim;
+          nvMain.drawScene();
+          syncCrosshair();
+        }
 
-      function syncOverlayUI() {
-        const masterBtn = document.getElementById("btn-master-overlay");
-        if (masterBtn) {
-          masterBtn.classList.toggle("on", overlayEnabled);
-          masterBtn.setAttribute("aria-checked", String(overlayEnabled));
+        function syncCrosshair() {
+          if (!renderedScan || !nvMain.volumes[0]) return;
+          lastCoordMm = Array.from(nvMain.frac2mm(nvMain.scene.crosshairPos, 0, true)).slice(0, 3);
+          const axis = AXES[shell.state.layout] ?? 2;
+          const max = nvMain.volumes[0].dimsRAS[axis + 1] - 1;
+          shell.updateScrubberThumb(scrubNv, sliceIndex(axis), 0, max);
+          renderQuadHud();
+          updateSelectedSegReadout(lastCoordMm);
+          updateCoordMetrics();
+          shell.annotations.redrawAll();
         }
-        document.querySelectorAll("#overlay-buttons .overlay-row").forEach((btn) => {
-          const isAct = overlayEnabled && btn.dataset.overlay === currentOverlay;
-          btn.classList.toggle("active", isAct);
-          const sw = btn.querySelector(".toggle-switch");
-          if (sw) sw.classList.toggle("on", isAct);
-        });
-        const opSlider = document.getElementById("opacity-slider");
-        const opVal = document.getElementById("opacity-val");
-        const effOp = overlayEnabled ? overlayOpacity : 0;
-        if (opSlider) opSlider.value = String(effOp);
-        if (opVal) opVal.textContent = `${Math.round(effOp * 100)}%`;
-      }
 
-      function populateSelector() {
-        const s1 = document.getElementById("scan-select");
-        s1.innerHTML = "";
-        manifest.scans.forEach((sc, idx) => {
-          const opt = document.createElement("option");
-          opt.value = sc.id;
-          opt.textContent = sc.label;
-          s1.appendChild(opt);
-          if (idx === 0 && !currentScan) currentScan = sc;
-        });
-        if (currentScan) s1.value = currentScan.id;
-      }
+        shell.wireScrubber(scrubNv, () => ({
+          min: 0, max: (nvMain.volumes[0]?.dimsRAS[(AXES[shell.state.layout] ?? 2) + 1] || 1) - 1,
+        }), (index) => setSlice(AXES[shell.state.layout] ?? 2, index));
 
-      function setLoading(active, msg = "Loading NIfTI...") {
-        const el = document.getElementById("loading-main");
-        const st = document.getElementById("metrics-status");
-        if (el) {
-          el.textContent = msg;
-          el.style.display = active ? "inline-block" : "none";
-        }
-        if (st && active) {
-          st.textContent = msg.toUpperCase();
-        }
-      }
-
-      function buildVolumeSpecs(scan, overlay, opacityVal) {
-        const r = scan.display_ranges;
-        const base = {
-          url: assetUrl(scan.files.flair),
-          name: `${scan.id}_FLAIR.nii.gz`,
-          colormap: "gray",
-          cal_min: r.flair[0],
-          cal_max: r.flair[1],
-          opacity: 1.0,
-        };
-        const effOp = overlayEnabled ? opacityVal : 0.0;
-        if (overlay === "mad") {
-          return [
-            base,
-            { url: assetUrl(scan.files.mad), name: `${scan.id}_MAD.nii.gz`, colormap: "inferno", cal_min: r.mad[0], cal_max: r.mad[1], opacity: effOp },
-          ];
-        }
-        if (overlay === "mii") {
-          return [
-            base,
-            { url: assetUrl(scan.files.mii), name: `${scan.id}_MII.nii.gz`, colormap: "viridis", cal_min: r.mii[0], cal_max: r.mii[1], opacity: effOp },
-          ];
-        }
-        if (overlay === "synthseg" && scan.files.synthseg) {
-          return [base, { url: assetUrl(scan.files.synthseg), name: `${scan.id}_synthseg_labels.nii.gz`, opacity: effOp }];
-        }
-        if (overlay === "atlas" && scan.files.atlas) {
-          return [base, { url: assetUrl(scan.files.atlas), name: `${scan.id}_atlas_labels.nii.gz`, opacity: effOp }];
-        }
-        return [base];
-      }
-
-      function applyLutIfNeeded(nv, overlay) {
-        if (overlay === "synthseg" && nv.volumes.length > 1) {
-          nv.volumes[1].setColormapLabel(synthLut);
-          nv.updateGLVolume();
-        } else if (overlay === "atlas" && nv.volumes.length > 1) {
-          nv.volumes[1].setColormapLabel(hoLut);
-          nv.updateGLVolume();
-        }
-      }
-
-      function applyPlane(nv, planeKey) {
-        const clearCustom = () => {
-          if (typeof nv.clearCustomLayout === "function") nv.clearCustomLayout();
-        };
-        if (planeKey === "axial") {
-          clearCustom();
-          nv.setSliceType(nv.sliceTypeAxial);
-        } else if (planeKey === "coronal") {
-          clearCustom();
-          nv.setSliceType(nv.sliceTypeCoronal);
-        } else if (planeKey === "sagittal") {
-          clearCustom();
-          nv.setSliceType(nv.sliceTypeSagittal);
-        } else if (planeKey === "multi_3d") {
-          nv.opts.multiplanarShowRender = niivue.SHOW_RENDER.ALWAYS;
-          // Explicit 2x2 grid: NiiVue's built-in GRID lays out (visual)
-          // coronal/sagittal on top and axial/render below. Required order:
-          // axial top-left, coronal top-right, sagittal bottom-left, 3D bottom-right.
-          // NiiVue position fractions use canvas coordinates
-          // (origin top-left), so the visual top row uses y = 0.
-          let layoutApplied = false;
-          if (typeof nv.setCustomLayout === "function") {
-            try {
-              nv.setCustomLayout([
-                { sliceType: nv.sliceTypeAxial, position: [0, 0, 0.5, 0.5] },
-                { sliceType: nv.sliceTypeCoronal, position: [0.5, 0, 0.5, 0.5] },
-                { sliceType: nv.sliceTypeSagittal, position: [0, 0.5, 0.5, 0.5] },
-                { sliceType: nv.sliceTypeRender, position: [0.5, 0.5, 0.5, 0.5] },
-              ]);
-              layoutApplied = true;
-            } catch (err) {
-              console.warn("Custom MPR+3D layout rejected, falling back to GRID:", err);
+        function applyPlane(nv, planeKey) {
+          if (!nv) return;
+          const clearCustom = () => typeof nv.clearCustomLayout === "function" && nv.clearCustomLayout();
+          if (planeKey === "axial") { clearCustom(); nv.setSliceType(nv.sliceTypeAxial); }
+          else if (planeKey === "coronal") { clearCustom(); nv.setSliceType(nv.sliceTypeCoronal); }
+          else if (planeKey === "sagittal") { clearCustom(); nv.setSliceType(nv.sliceTypeSagittal); }
+          else if (planeKey === "three") { clearCustom(); nv.setSliceType(nv.sliceTypeRender); }
+          else if (planeKey === "multi_3d") {
+            nv.opts.multiplanarShowRender = niivue.SHOW_RENDER.ALWAYS;
+            if (typeof nv.setCustomLayout === "function") {
+              try {
+                nv.setCustomLayout([
+                  { sliceType: nv.sliceTypeAxial, position: [0, 0, 0.5, 0.5] },
+                  { sliceType: nv.sliceTypeCoronal, position: [0.5, 0, 0.5, 0.5] },
+                  { sliceType: nv.sliceTypeSagittal, position: [0, 0.5, 0.5, 0.5] },
+                  { sliceType: nv.sliceTypeRender, position: [0.5, 0.5, 0.5, 0.5] },
+                ]);
+              } catch { nv.setMultiplanarLayout(niivue.MULTIPLANAR_TYPE.GRID); }
             }
+            nv.setSliceType(nv.sliceTypeMultiplanar);
+          } else {
+            clearCustom();
+            nv.opts.multiplanarShowRender = niivue.SHOW_RENDER.NEVER;
+            nv.setMultiplanarLayout(niivue.MULTIPLANAR_TYPE.ROW);
+            nv.setSliceType(nv.sliceTypeMultiplanar);
           }
-          if (!layoutApplied) {
-            nv.setMultiplanarLayout(niivue.MULTIPLANAR_TYPE.GRID);
-          }
-          nv.setSliceType(nv.sliceTypeMultiplanar);
-        } else {
-          clearCustom();
-          nv.opts.multiplanarShowRender = niivue.SHOW_RENDER.NEVER;
-          nv.setMultiplanarLayout(niivue.MULTIPLANAR_TYPE.ROW);
-          nv.setSliceType(nv.sliceTypeMultiplanar);
-        }
-      }
-
-      function renderMetricRows(elId, pairs) {
-        const el = document.getElementById(elId);
-        if (!el) return;
-        el.innerHTML = pairs
-          .map(([k, v]) => `<div class="metric-row"><span class="metric-k">${k}</span><span class="metric-v" title="${String(v)}">${v}</span></div>`)
-          .join("");
-      }
-
-      function updateCoordMetrics() {
-        const mm = lastCoordMm;
-        renderMetricRows("metrics-coord", [
-          ["Sagittal (X)", mm ? `${mm[0].toFixed(1)} mm` : "—"],
-          ["Coronal (Y)", mm ? `${mm[1].toFixed(1)} mm` : "—"],
-          ["Axial (Z)", mm ? `${mm[2].toFixed(1)} mm` : "—"],
-          ["Active Layer", overlayEnabled ? lastReadoutLabel : "FLAIR only"],
-        ]);
-      }
-
-      function updateMetricsStrip(scan, overlay) {
-        const m = scan.metrics;
-        const st = document.getElementById("metrics-status");
-        if (st) {
-          st.textContent = `${scan.id.toUpperCase()} // ${m.compute_mode ? "CLIENT-SIDE 3D" : "READY"}`;
+          if (typeof nv.resizeListener === "function") nv.resizeListener();
+          renderQuadHud(planeKey);
+          scrubNv.hidden = planeKey === "three";
+          layoutAnnotations(planeKey);
+          syncCrosshair();
         }
 
-        const acqRows = [
-          ["Source", scan.source],
-          ["Matrix Size", scan.shape.join(" × ")],
-          ["Voxel Size", `${scan.zooms_mm.join(" × ")} mm`],
-          ["Convention", "Radiological (L/R)"],
-        ];
-        renderMetricRows("metrics-acq", acqRows);
+        function layoutAnnotations(layout) {
+          const planes = layout === "multi_3d" ? [...PLANES, "three"] : layout === "multi_row" ? PLANES : [layout];
+          const cols = layout === "multi_3d" ? 2 : layout === "multi_row" ? 3 : 1;
+          const rows = layout === "multi_3d" ? 2 : 1;
+          for (const canvas of annotationCanvases) {
+            const i = planes.indexOf(canvas.dataset.plane);
+            canvas.toggleAttribute("data-visible", i >= 0);
+            if (i < 0) continue;
+            Object.assign(canvas.style, {
+              top: `${Math.floor(i / cols) * 100 / rows}%`, left: `${(i % cols) * 100 / cols}%`,
+              width: `${100 / cols}%`, height: `${100 / rows}%`,
+            });
+          }
+        }
 
-        const segRows =
-          m.hipp_dice !== null && m.hipp_dice !== undefined
-            ? [
+        function renderQuadHud(planeKey = shell.state.layout) {
+          const hud = document.getElementById("rsna-quad-hud");
+          if (!hud) return;
+          const shape = nvMain.volumes[0]?.dimsRAS.slice(1, 4) || [1, 1, 1];
+          const [ix, iy, iz] = [0, 1, 2].map((axis) => sliceIndex(axis) + 1);
+          const v0 = nvMain?.volumes?.[0];
+          const wlTxt = v0 ? `Min: ${Number(v0.cal_min).toFixed(2)}  Max: ${Number(v0.cal_max).toFixed(2)}` : "FLAIR";
+          const cell = (title, sub, tr, bl, br = "") => `
+            <div class="rsna-quad-cell">
+              <div class="mv-hud mv-hud-tl"><span class="mv-hud-title">${title}</span>${sub ? `<span class="mv-hud-sub">${sub}</span>` : ""}</div>
+              ${tr ? `<div class="mv-hud mv-hud-tr">${tr}</div>` : ""}
+              ${bl ? `<div class="mv-hud mv-hud-bl">${bl}</div>` : ""}
+              ${br ? `<div class="mv-hud mv-hud-br">${br}</div>` : ""}
+            </div>`;
+          if (planeKey === "multi_3d") {
+            hud.className = "rsna-quad-hud mode-multi_3d";
+            hud.innerHTML =
+              cell("Axial", "FLAIR", `${iz}/${shape[2]}`, wlTxt) +
+              cell("Coronal", "FLAIR", `${iy}/${shape[1]}`, wlTxt) +
+              cell("Sagittal", "FLAIR", `${ix}/${shape[0]}`, wlTxt) +
+              cell("3D Render", "", "", "");
+          } else if (planeKey === "multi_row") {
+            hud.className = "rsna-quad-hud mode-multi_row";
+            hud.innerHTML =
+              cell("Axial", "FLAIR", `${iz}/${shape[2]}`, wlTxt) +
+              cell("Coronal", "FLAIR", `${iy}/${shape[1]}`, wlTxt) +
+              cell("Sagittal", "FLAIR", `${ix}/${shape[0]}`, wlTxt);
+          } else {
+            hud.className = "rsna-quad-hud mode-single";
+            if (planeKey === "axial") hud.innerHTML = cell("Axial", "FLAIR", `${iz}/${shape[2]}`, wlTxt);
+            else if (planeKey === "coronal") hud.innerHTML = cell("Coronal", "FLAIR", `${iy}/${shape[1]}`, wlTxt);
+            else if (planeKey === "sagittal") hud.innerHTML = cell("Sagittal", "FLAIR", `${ix}/${shape[0]}`, wlTxt);
+            else hud.innerHTML = cell("3D Render", "", "", "");
+          }
+        }
+
+        function activeOpacity() {
+          const state = shell.segStates.get(activeSegId);
+          return shell.state.masterSegOn && state?.enabled ? state.opacity : 0;
+        }
+
+        function updateActiveOpacity() {
+          const overlay = nvMain.volumes[1];
+          if (overlay) nvMain.setOpacity(1, activeOpacity());
+          updateSelectedSegReadout(lastCoordMm);
+        }
+
+        function updateSelectedSegReadout(mm) {
+          const overlay = nvMain.volumes[1];
+          const clear = () => shell.setSelectedSegment(null);
+          if (!activeOpacity() || !overlay || !mm) return clear();
+          if (selectionFocus?.label) return shell.setSelectedSegment(selectionFocus.label);
+          const voxel = overlay.mm2vox(mm);
+          const value = overlay.getValue(...voxel);
+          if (!Number.isFinite(value) || value <= 0) return clear();
+          if (QUALITY_COLORS[activeSegId]) {
+            return shell.setSelectedSegment({
+              name: `${activeSegId.toUpperCase()} Texture: ${value.toFixed(1)}`,
+              color: activeSegId === "mad" ? "#fca50a" : "#5ec962",
+            });
+          }
+          const entry = (activeSegId === "synthseg" ? synthMap : hoMap).get(Math.round(value));
+          shell.setSelectedSegment(entry && { name: entry.name, color: entry.color });
+        }
+
+        function updateCoordMetrics() {
+          if (!renderedScan) return;
+          const scan = renderedScan;
+          const m = scan.metrics;
+          const mm = lastCoordMm;
+          const hasParcellation = m.hipp_dice !== undefined && m.hipp_dice !== null;
+
+          const cols = [
+            {
+              title: "Acquisition",
+              rows: [
+                ...(scan.source ? [["Source", scan.source]] : []),
+                ["Matrix Size", scan.shape.join(" × ")],
+                ["Voxel Size", `${scan.zooms_mm.join(" × ")} mm`],
+              ],
+            },
+          ];
+
+          if (hasParcellation) {
+            cols.push({
+              title: "Hippocampal Parcellation",
+              rows: [
                 ["SynthSeg Hipp L/R", `${m.synth_l_vox} / ${m.synth_r_vox} vox`],
                 ["Atlas Hipp L/R", `${m.atlas_l_vox} / ${m.atlas_r_vox} vox`],
                 ["Hippocampal Dice", m.hipp_dice.toFixed(3)],
                 ["Hipp ROI (mm)", scan.hipp_mm ? scan.hipp_mm.map((v) => v.toFixed(1)).join(", ") : "—"],
-              ]
-            : [
-                ["SynthSeg 2.0", "Demo scans only"],
-                ["ANTs SyN Atlas", "Demo scans only"],
-                ["Compute Mode", m.compute_mode || "—"],
-                ["Compute Time", m.compute_s ? `${m.compute_s} s` : "—"],
-              ];
-        renderMetricRows("metrics-seg", segRows);
-
-        const texRows = [
-          ["Hipp MAD Mean", m.hipp_mad_mean !== undefined ? m.hipp_mad_mean.toFixed(3) : "—"],
-          ["Hipp MII Mean", m.hipp_mii_mean !== undefined ? m.hipp_mii_mean.toFixed(2) : "—"],
-          ["Whole-Brain MAD", m.wb_mad_mean.toFixed(2)],
-          ["Whole-Brain MII", m.wb_mii_mean.toFixed(1)],
-        ];
-        renderMetricRows("metrics-tex", texRows);
-
-        updateCoordMetrics();
-
-        // Sidebar legend
-        const legendTitle = document.getElementById("side-legend-title");
-        const legendEl = document.getElementById("side-legend");
-        if (overlay === "synthseg") {
-          legendTitle.textContent = "SynthSeg 2.0 Labels";
-          const priority = [17, 53, 18, 54, 2, 41, 3, 42, 10, 49, 11, 50, 12, 51, 4, 43, 16];
-          const rest = synthLut.I.filter((id) => id !== 0 && !priority.includes(id));
-          legendEl.innerHTML = [...priority, ...rest]
-            .map((id) => {
-              const info = synthMap.get(id);
-              if (!info) return "";
-              const hi = id === 17 || id === 53 ? " highlight" : "";
-              return `<div class="legend-item${hi}"><span class="swatch" style="background:rgb(${info.r},${info.g},${info.b})"></span><span>${id}: ${info.name}</span></div>`;
-            })
-            .join("");
-        } else if (overlay === "atlas") {
-          legendTitle.textContent = "Harvard-Oxford Atlas";
-          legendEl.innerHTML = hoLut.I.filter((id) => id !== 0)
-            .map((id) => {
-              const info = hoMap.get(id);
-              const hi = id === 9 || id === 19 ? " highlight" : "";
-              return `<div class="legend-item${hi}"><span class="swatch" style="background:rgb(${info.r},${info.g},${info.b})"></span><span>${id}: ${info.name}</span></div>`;
-            })
-            .join("");
-        } else {
-          const isMad = overlay === "mad";
-          const rng = isMad ? scan.display_ranges.mad : scan.display_ranges.mii;
-          legendTitle.textContent = isMad ? "MAD Scale (Inferno)" : "MII Scale (Viridis)";
-          legendEl.innerHTML = `
-            <div class="cmap-bar ${isMad ? "cmap-inferno" : "cmap-viridis"}"></div>
-            <div class="slider-scale"><span>${rng[0]}</span><span>${rng[1]}</span></div>
-          `;
-        }
-      }
-
-      function lookupVoxelLabel(nv, volIdx, labelMap, mm) {
-        if (!nv.volumes[volIdx] || !mm) return null;
-        try {
-          const vox = nv.volumes[volIdx].mm2vox ? nv.volumes[volIdx].mm2vox(mm) : null;
-          if (!vox) return null;
-          const val = Math.round(nv.volumes[volIdx].getValue(vox[0], vox[1], vox[2]));
-          if (!val) return "0: Background";
-          const entry = labelMap.get(val);
-          return entry ? `${val}: ${entry.name}` : `Label ${val}`;
-        } catch {
-          return null;
-        }
-      }
-
-      function jumpToHippocampus(nv, scan) {
-        if (!scan || !scan.hipp_mm || nv.volumes.length === 0) return;
-        try {
-          nv.scene.crosshairPos = nv.mm2frac(scan.hipp_mm);
-          nv.drawScene();
-          const [hx, hy, hz] = scan.hipp_mm;
-          lastCoordMm = [hx, hy, hz];
-          document.getElementById("readout-coords").textContent =
-            `mm: (${hx.toFixed(1)}, ${hy.toFixed(1)}, ${hz.toFixed(1)})  ·  Left Hippocampus ROI`;
-          if (currentOverlay === "synthseg") {
-            const lbl = lookupVoxelLabel(nv, 1, synthMap, scan.hipp_mm);
-            lastReadoutLabel = lbl || "17: Left-Hippocampus";
-            document.getElementById("readout-label").textContent = `SynthSeg: ${lastReadoutLabel}`;
-          } else if (currentOverlay === "atlas") {
-            const lbl = lookupVoxelLabel(nv, 1, hoMap, scan.hipp_mm);
-            lastReadoutLabel = lbl || "9: Left Hippocampus";
-            document.getElementById("readout-label").textContent = `Atlas: ${lastReadoutLabel}`;
-          } else {
-            const pct = Math.round((overlayEnabled ? overlayOpacity : 0) * 100);
-            lastReadoutLabel = `${currentOverlay.toUpperCase()} (${pct}%)`;
-            document.getElementById("readout-label").textContent = `Overlay: ${lastReadoutLabel}`;
-          }
-          updateCoordMetrics();
-        } catch (err) {
-          console.warn("Jump to hippocampus warning:", err);
-        }
-      }
-
-      function updateOverlayButtonsAvailability(scan) {
-        const hasSeg = Boolean(scan.files.synthseg && scan.files.atlas);
-        document.querySelectorAll("#overlay-buttons .overlay-row").forEach((btn) => {
-          const ov = btn.dataset.overlay;
-          if (ov === "synthseg" || ov === "atlas") {
-            btn.disabled = !hasSeg;
-            btn.title = hasSeg ? "" : "Precomputed labels available on demo scans (sub-01..sub-03)";
-          } else {
-            btn.disabled = false;
-            btn.title = "";
-          }
-        });
-        document.getElementById("btn-hipp-jump").disabled = !scan.hipp_mm;
-
-        const isLocal = Boolean(scan.rawFile);
-        const recRow = document.getElementById("recompute-row");
-        const btn3p = document.getElementById("btn-recompute-3plane");
-        const btnAx = document.getElementById("btn-recompute-axial");
-        if (recRow && btn3p && btnAx) {
-          recRow.classList.toggle("visible", isLocal);
-          const isFull = scan.metrics && scan.metrics.compute_mode === "Full 3-plane averaged";
-          btn3p.disabled = isFull;
-          btnAx.disabled = !isFull;
-        }
-      }
-
-      if (nvMain) nvMain.onLocationChange = (data) => {
-        const cEl = document.getElementById("readout-coords");
-        const lEl = document.getElementById("readout-label");
-        if (data && data.mm) {
-          lastCoordMm = [data.mm[0], data.mm[1], data.mm[2]];
-          cEl.textContent = `mm: (${data.mm[0].toFixed(1)}, ${data.mm[1].toFixed(1)}, ${data.mm[2].toFixed(1)})  ${data.string ? "·  " + data.string : ""}`;
-          if (currentOverlay === "synthseg") {
-            const lbl = lookupVoxelLabel(nvMain, 1, synthMap, data.mm);
-            lastReadoutLabel = lbl || "—";
-            lEl.textContent = `SynthSeg: ${lastReadoutLabel}`;
-          } else if (currentOverlay === "atlas") {
-            const lbl = lookupVoxelLabel(nvMain, 1, hoMap, data.mm);
-            lastReadoutLabel = lbl || "—";
-            lEl.textContent = `Atlas: ${lastReadoutLabel}`;
-          } else {
-            const pct = Math.round((overlayEnabled ? overlayOpacity : 0) * 100);
-            lastReadoutLabel = `${currentOverlay.toUpperCase()} (${pct}%)`;
-            lEl.textContent = `Overlay: ${lastReadoutLabel}`;
-          }
-          updateCoordMetrics();
-        }
-      };
-
-      async function renderMainViewer() {
-        if (!currentScan) return;
-        if ((currentOverlay === "synthseg" || currentOverlay === "atlas") && !currentScan.files.synthseg) {
-          currentOverlay = "mad";
-        }
-        updateOverlayButtonsAvailability(currentScan);
-        syncOverlayUI();
-        syncPlaneButtons();
-        setLoading(true);
-        updateMetricsStrip(currentScan, currentOverlay);
-        try {
-          const specs = buildVolumeSpecs(currentScan, currentOverlay, overlayOpacity);
-          await nvMain.loadVolumes(specs);
-          applyLutIfNeeded(nvMain, currentOverlay);
-          applyPlane(nvMain, currentPlane);
-          nvMain.resizeListener && nvMain.resizeListener();
-          if (currentScan.hipp_mm) {
-            jumpToHippocampus(nvMain, currentScan);
-          } else {
-            lastCoordMm = null;
-            const pct = Math.round((overlayEnabled ? overlayOpacity : 0) * 100);
-            lastReadoutLabel = `${currentOverlay.toUpperCase()} (${pct}%)`;
-            document.getElementById("readout-label").textContent = `Overlay: ${lastReadoutLabel}`;
-            updateCoordMetrics();
-          }
-          updateMetricsStrip(currentScan, currentOverlay);
-        } catch (err) {
-          console.error("Failed rendering main NiiVue viewer:", err);
-          document.getElementById("metrics-status").textContent = "LOAD ERROR";
-        } finally {
-          setLoading(false);
-        }
-      }
-
-      // ------------------------------------------------------------------
-      // Client-side 3D MAD / MII Texture Computation + NIfTI-1 Serializer
-      // ------------------------------------------------------------------
-      function buildNifti1Float32Blob(dataFloat32, dims, pixDims, affineMat) {
-        const nx = dims[1], ny = dims[2], nz = dims[3];
-        const hdrSize = 352;
-        const buf = new ArrayBuffer(hdrSize + dataFloat32.byteLength);
-        const dv = new DataView(buf);
-        dv.setInt32(0, 348, true);
-        dv.setInt16(40, 3, true);
-        dv.setInt16(42, nx, true);
-        dv.setInt16(44, ny, true);
-        dv.setInt16(46, nz, true);
-        dv.setInt16(48, 1, true);
-        dv.setInt16(50, 1, true);
-        dv.setInt16(52, 1, true);
-        dv.setInt16(54, 1, true);
-        dv.setInt16(70, 16, true);
-        dv.setInt16(72, 32, true);
-        dv.setFloat32(76, 1.0, true);
-        dv.setFloat32(80, pixDims[1] || 1.0, true);
-        dv.setFloat32(84, pixDims[2] || 1.0, true);
-        dv.setFloat32(88, pixDims[3] || 1.0, true);
-        dv.setFloat32(108, 352.0, true);
-        dv.setFloat32(112, 1.0, true);
-        dv.setFloat32(116, 0.0, true);
-        dv.setInt16(252, 0, true);
-        dv.setInt16(254, 1, true);
-        const aff = affineMat || [
-          [pixDims[1] || 1, 0, 0, 0],
-          [0, pixDims[2] || 1, 0, 0],
-          [0, 0, pixDims[3] || 1, 0],
-          [0, 0, 0, 1],
-        ];
-        for (let c = 0; c < 4; c++) {
-          dv.setFloat32(280 + c * 4, aff[0][c], true);
-          dv.setFloat32(296 + c * 4, aff[1][c], true);
-          dv.setFloat32(312 + c * 4, aff[2][c], true);
-        }
-        dv.setUint8(344, 110);
-        dv.setUint8(345, 43);
-        dv.setUint8(346, 49);
-        dv.setUint8(347, 0);
-        new Float32Array(buf, hdrSize).set(dataFloat32);
-        return URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
-      }
-
-      const MANTEL_DX = [-1, -1, -1, 0, 0, 0, 1, 1, 1];
-      const MANTEL_DY = [-1, 0, 1, -1, 0, 1, -1, 0, 1];
-      const MANTEL_PAIRS = [];
-      for (let p = 0; p < 9; p++) {
-        for (let q = p + 1; q < 9; q++) {
-          const w = 2.0 * Math.hypot(MANTEL_DX[p] - MANTEL_DX[q], MANTEL_DY[p] - MANTEL_DY[q]);
-          MANTEL_PAIRS.push([p, q, w]);
-        }
-      }
-      const LBP_WEIGHTS = [1, 2, 4, 128, 0, 8, 64, 32, 16];
-
-      function compute2dMadMii(slice2d, H, W, madOut, miiOut) {
-        let maxVal = 0.0;
-        for (let i = 0; i < H * W; i++) {
-          if (slice2d[i] > maxVal) maxVal = slice2d[i];
-        }
-        const invMax = maxVal > 0 ? 1.0 / maxVal : 0.0;
-        const vals = new Float32Array(9);
-        for (let r = 1; r < H - 1; r++) {
-          const rowOff = r * W;
-          for (let c = 1; c < W - 1; c++) {
-            const centerIdx = rowOff + c;
-            for (let p = 0; p < 9; p++) {
-              vals[p] = slice2d[(r + MANTEL_DX[p]) * W + (c + MANTEL_DY[p])];
-            }
-            let madSum = 0.0;
-            for (let m = 0; m < MANTEL_PAIRS.length; m++) {
-              const [p, q, w] = MANTEL_PAIRS[m];
-              madSum += w * Math.abs(vals[p] - vals[q]);
-            }
-            madOut[centerIdx] = madSum;
-
-            const cVal = vals[4] * invMax;
-            let miiVal = 0.0;
-            for (let p = 0; p < 9; p++) {
-              if (p !== 4 && vals[p] * invMax > cVal) {
-                miiVal += LBP_WEIGHTS[p];
-              }
-            }
-            miiOut[centerIdx] = miiVal;
-          }
-        }
-      }
-
-      async function handleUploadedNifti(file, existingScan = null) {
-        if (!file) return;
-        const statusEl = document.getElementById("upload-status");
-        const checkedRadio = document.querySelector('input[name="compute-mode"]:checked');
-        const mode = checkedRadio ? checkedRadio.value : "axial";
-        const t0 = performance.now();
-        setLoading(true, `Loading ${file.name}...`);
-        statusEl.classList.add("active");
-        statusEl.textContent = `Parsing ${file.name}...`;
-
-        try {
-          const rawUrl = URL.createObjectURL(file);
-          await nvMain.loadVolumes([{ url: rawUrl, name: file.name, colormap: "gray" }]);
-          const vol = nvMain.volumes[0];
-          const nx = vol.dims[1], ny = vol.dims[2], nz = vol.dims[3];
-          const nVox = nx * ny * nz;
-          const raw = vol.img;
-
-          const posVals = [];
-          const step = Math.max(1, Math.floor(nVox / 50000));
-          for (let i = 0; i < nVox; i += step) {
-            if (raw[i] > 0) posVals.push(raw[i]);
-          }
-          posVals.sort((a, b) => a - b);
-          const p99 = posVals.length ? posVals[Math.floor(0.99 * (posVals.length - 1))] : 1.0;
-          const p25 = posVals.length ? posVals[Math.floor(0.25 * (posVals.length - 1))] : 0.0;
-          const thresh = Math.max(p25 * 0.45, p99 * 0.06);
-
-          const mask = new Uint8Array(nVox);
-          const norm = new Float32Array(nVox);
-          let sum = 0.0, sumSq = 0.0;
-          for (let i = 0; i < nVox; i++) {
-            const v = raw[i] > thresh ? raw[i] : 0.0;
-            if (raw[i] > thresh) mask[i] = 1;
-            norm[i] = v;
-            sum += v;
-            sumSq += v * v;
-          }
-          const mean = sum / nVox;
-          const std = Math.sqrt(Math.max(sumSq / nVox - mean * mean, 1e-8));
-          for (let i = 0; i < nVox; i++) {
-            norm[i] = (norm[i] - mean) / std;
-          }
-
-          const mad3d = new Float32Array(nVox);
-          const mii3d = new Float32Array(nVox);
-
-          statusEl.textContent = `Computing 3D MAD/MII (${mode === "axial" ? "Axial" : "3-Plane"})...`;
-          await new Promise((r) => setTimeout(r, 15));
-
-          const axSlice = new Float32Array(ny * nx);
-          const axMad = new Float32Array(ny * nx);
-          const axMii = new Float32Array(ny * nx);
-          for (let z = 0; z < nz; z++) {
-            const zOff = z * nx * ny;
-            for (let i = 0; i < nx * ny; i++) axSlice[i] = norm[zOff + i];
-            axMad.fill(0);
-            axMii.fill(0);
-            compute2dMadMii(axSlice, ny, nx, axMad, axMii);
-            for (let i = 0; i < nx * ny; i++) {
-              mad3d[zOff + i] += axMad[i];
-              mii3d[zOff + i] += axMii[i];
-            }
-            if (z % 16 === 0) await new Promise((r) => setTimeout(r, 0));
-          }
-
-          if (mode === "full") {
-            const corSlice = new Float32Array(nz * nx);
-            const corMad = new Float32Array(nz * nx);
-            const corMii = new Float32Array(nz * nx);
-            for (let y = 0; y < ny; y++) {
-              for (let z = 0; z < nz; z++) {
-                const zOff = z * nx * ny + y * nx;
-                for (let x = 0; x < nx; x++) corSlice[z * nx + x] = norm[zOff + x];
-              }
-              corMad.fill(0);
-              corMii.fill(0);
-              compute2dMadMii(corSlice, nz, nx, corMad, corMii);
-              for (let z = 0; z < nz; z++) {
-                const zOff = z * nx * ny + y * nx;
-                for (let x = 0; x < nx; x++) {
-                  mad3d[zOff + x] += corMad[z * nx + x];
-                  mii3d[zOff + x] += corMii[z * nx + x];
-                }
-              }
-              if (y % 32 === 0) await new Promise((r) => setTimeout(r, 0));
-            }
-
-            const sagSlice = new Float32Array(nz * ny);
-            const sagMad = new Float32Array(nz * ny);
-            const sagMii = new Float32Array(nz * ny);
-            for (let x = 0; x < nx; x++) {
-              for (let z = 0; z < nz; z++) {
-                const zOff = z * nx * ny;
-                for (let y = 0; y < ny; y++) sagSlice[z * ny + y] = norm[zOff + y * nx + x];
-              }
-              sagMad.fill(0);
-              sagMii.fill(0);
-              compute2dMadMii(sagSlice, nz, ny, sagMad, sagMii);
-              for (let z = 0; z < nz; z++) {
-                const zOff = z * nx * ny;
-                for (let y = 0; y < ny; y++) {
-                  mad3d[zOff + y * nx + x] += sagMad[z * ny + y];
-                  mii3d[zOff + y * nx + x] += sagMii[z * ny + y];
-                }
-              }
-              if (x % 32 === 0) await new Promise((r) => setTimeout(r, 0));
-            }
-          }
-
-          const div = mode === "full" ? 3.0 : 1.0;
-          const flairClean = new Float32Array(nVox);
-          const madSample = [];
-          const miiSample = [];
-          let madSum = 0.0, miiSum = 0.0, maskCnt = 0;
-          for (let i = 0; i < nVox; i++) {
-            if (mask[i]) {
-              flairClean[i] = Math.min(1.0, Math.max(0.01, raw[i] / Math.max(p99, 1e-6)));
-              mad3d[i] /= div;
-              mii3d[i] /= div;
-              madSum += mad3d[i];
-              miiSum += mii3d[i];
-              maskCnt++;
-              if (i % step === 0) {
-                madSample.push(mad3d[i]);
-                miiSample.push(mii3d[i]);
-              }
-            } else {
-              mad3d[i] = 0.0;
-              mii3d[i] = 0.0;
-            }
-          }
-          madSample.sort((a, b) => a - b);
-          miiSample.sort((a, b) => a - b);
-          const madLo = madSample[Math.floor(0.02 * madSample.length)] || 0;
-          const madHi = madSample[Math.floor(0.985 * madSample.length)] || 1;
-          const miiLo = miiSample[Math.floor(0.02 * miiSample.length)] || 0;
-          const miiHi = miiSample[Math.floor(0.985 * miiSample.length)] || 255;
-
-          const flairBlobUrl = buildNifti1Float32Blob(flairClean, vol.dims, vol.hdr.pixDims, vol.hdr.affine);
-          const madBlobUrl = buildNifti1Float32Blob(mad3d, vol.dims, vol.hdr.pixDims, vol.hdr.affine);
-          const miiBlobUrl = buildNifti1Float32Blob(mii3d, vol.dims, vol.hdr.pixDims, vol.hdr.affine);
-          URL.revokeObjectURL(rawUrl);
-
-          const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
-          const customId = `local-${file.name.replace(/\.nii(\.gz)?$/i, "")}`;
-          const customScan = {
-            id: customId,
-            label: `${file.name} (${mode === "axial" ? "Axial" : "3-Plane"})`,
-            source: "Local Upload",
-            rawFile: file,
-            shape: [nx, ny, nz],
-            zooms_mm: [
-              Number((vol.hdr.pixDims[1] || 1).toFixed(2)),
-              Number((vol.hdr.pixDims[2] || 1).toFixed(2)),
-              Number((vol.hdr.pixDims[3] || 1).toFixed(2)),
-            ],
-            hipp_mm: null,
-            metrics: {
-              wb_mad_mean: maskCnt ? madSum / maskCnt : 0,
-              wb_mii_mean: maskCnt ? miiSum / maskCnt : 0,
-              compute_mode: mode === "axial" ? "Axial slices only" : "Full 3-plane averaged",
-              compute_s: elapsed,
-            },
-            display_ranges: {
-              flair: [0.02, 0.98],
-              mad: [Number(madLo.toFixed(2)), Number(madHi.toFixed(2))],
-              mii: [Number(miiLo.toFixed(2)), Number(miiHi.toFixed(2))],
-            },
-            files: {
-              flair: flairBlobUrl,
-              mad: madBlobUrl,
-              mii: miiBlobUrl,
-              synthseg: null,
-              atlas: null,
-            },
-          };
-
-          if (existingScan) {
-            const idx = manifest.scans.indexOf(existingScan);
-            if (idx >= 0) manifest.scans[idx] = customScan;
-            else manifest.scans.unshift(customScan);
-          } else {
-            manifest.scans.unshift(customScan);
-          }
-          currentScan = customScan;
-          populateSelector();
-          statusEl.textContent = `Computed in ${elapsed}s (${customScan.metrics.compute_mode})`;
-          await renderMainViewer();
-        } catch (err) {
-          console.error("Failed browser MAD/MII generation:", err);
-          statusEl.textContent = `Error: ${err.message || err}`;
-          setLoading(false);
-        }
-      }
-
-      function populateGallery() {
-        const tbody = document.getElementById("summary-tbody");
-        const pngGrid = document.getElementById("png-gallery");
-
-        tbody.innerHTML = manifest.scans
-          .map((s) => {
-            const m = s.metrics;
-            return `<tr>
-              <td><b>${s.id}</b></td>
-              <td>${s.source}</td>
-              <td>${s.zooms_mm.join(" × ")}</td>
-              <td>${m.synth_l_vox} / ${m.synth_r_vox}</td>
-              <td>${m.atlas_l_vox} / ${m.atlas_r_vox}</td>
-              <td><b>${m.hipp_dice.toFixed(3)}</b></td>
-              <td>${m.hipp_mad_mean.toFixed(3)}</td>
-              <td>${m.hipp_mii_mean.toFixed(2)}</td>
-            </tr>`;
-          })
-          .join("");
-
-        pngGrid.innerHTML = manifest.scans
-          .map(
-            (s) => `<div class="gallery-card">
-              <h4>${s.id} — 5×3 Pipeline Methodology Sheet</h4>
-              <p>Hipp Dice ${s.metrics.hipp_dice.toFixed(3)} · Hipp MAD ${s.metrics.hipp_mad_mean.toFixed(2)} · Hipp MII ${s.metrics.hipp_mii_mean.toFixed(1)}</p>
-              <img src="${assetUrl(s.files.png_5x3)}" alt="${s.id} 5x3 methodology comparison" loading="lazy" />
-              <div class="gallery-sub">FLAIR · MAD · MII · SynthSeg 2.0 (FreeSurfer) · ANTs SyN Atlas</div>
-            </div>`
-          )
-          .join("");
-      }
-
-      // ------------------------------------------------------------------
-      // Left click+drag & single-finger touch-drag slice scrolling
-      // ------------------------------------------------------------------
-      const DRAG_PX_PER_SLICE = 6;
-      const TOUCH_PX_PER_SLICE = 8;
-      const CLICK_MAX_MOVE_PX = 4;
-
-      function wireDragToScroll() {
-        const canvas = document.getElementById("nv-main");
-        if (!canvas || !canvas.parentElement) return;
-        const wrap = canvas.parentElement;
-        let drag = null;
-        let touchDrag = null;
-
-        const toCanvasCss = (clientX, clientY) => {
-          const r = canvas.getBoundingClientRect();
-          return [clientX - r.left, clientY - r.top];
-        };
-
-        const isRenderTile = (cssX, cssY) => {
-          try {
-            const dpr = (nvMain.uiData && nvMain.uiData.dpr) || window.devicePixelRatio || 1;
-            if (typeof nvMain.inRenderTile === "function") {
-              return nvMain.inRenderTile(cssX * dpr, cssY * dpr) >= 0;
-            }
-            if (typeof nvMain.tileIndex === "function" && Array.isArray(nvMain.screenSlices)) {
-              const t = nvMain.tileIndex(cssX * dpr, cssY * dpr);
-              return t >= 0 && !!nvMain.screenSlices[t] && nvMain.screenSlices[t].axCorSag === nvMain.sliceTypeRender;
-            }
-          } catch {
-            return false;
-          }
-          return false;
-        };
-
-        // Desktop mouse drag-to-scroll (capture phase)
-        wrap.addEventListener("mousedown", (e) => {
-          if (e.target !== canvas) return;
-          if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-          if (!nvMain.volumes || nvMain.volumes.length === 0) return;
-          if (typeof nvMain.sliceScroll2D !== "function") return;
-          const [cssX, cssY] = toCanvasCss(e.clientX, e.clientY);
-          if (isRenderTile(cssX, cssY)) return;
-          e.preventDefault();
-          e.stopPropagation();
-          drag = { startX: e.clientX, startY: e.clientY, lastY: e.clientY, cssX, cssY, acc: 0, moved: false };
-          if (canvas.focus) canvas.focus();
-        }, true);
-
-        window.addEventListener("mousemove", (e) => {
-          if (!drag) return;
-          const dy = e.clientY - drag.lastY;
-          drag.lastY = e.clientY;
-          if (!drag.moved) {
-            if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) <= CLICK_MAX_MOVE_PX) return;
-            drag.moved = true;
-            wrap.classList.add("is-drag-scrolling");
-          }
-          drag.acc = Math.max(-180, Math.min(180, drag.acc + dy));
-          while (drag.acc >= DRAG_PX_PER_SLICE) {
-            nvMain.sliceScroll2D(0.01, drag.cssX, drag.cssY);
-            drag.acc -= DRAG_PX_PER_SLICE;
-          }
-          while (drag.acc <= -DRAG_PX_PER_SLICE) {
-            nvMain.sliceScroll2D(-0.01, drag.cssX, drag.cssY);
-            drag.acc += DRAG_PX_PER_SLICE;
-          }
-        });
-
-        const endDrag = (isMouseUp, clientX, clientY) => {
-          if (!drag) return;
-          const wasMoved = drag.moved;
-          drag = null;
-          wrap.classList.remove("is-drag-scrolling");
-          if (isMouseUp && !wasMoved) {
-            const [cssX, cssY] = toCanvasCss(clientX, clientY);
-            try {
-              nvMain.mouseClick(cssX, cssY);
-            } catch (err) {
-              console.warn("Click-to-place crosshair warning:", err);
-            }
-          }
-        };
-        window.addEventListener("mouseup", (e) => endDrag(true, e.clientX, e.clientY));
-        window.addEventListener("blur", () => endDrag(false));
-
-        // Mobile single-finger touch drag-to-scroll on 2D tiles
-        wrap.addEventListener("touchstart", (e) => {
-          if (e.target !== canvas) return;
-          if (e.touches.length !== 1) {
-            touchDrag = null;
-            return;
-          }
-          if (!nvMain.volumes || nvMain.volumes.length === 0) return;
-          if (typeof nvMain.sliceScroll2D !== "function") return;
-          const t = e.touches[0];
-          const [cssX, cssY] = toCanvasCss(t.clientX, t.clientY);
-          if (isRenderTile(cssX, cssY)) return; // 3D tile: let NiiVue rotate
-          e.preventDefault();
-          e.stopPropagation();
-          touchDrag = { startX: t.clientX, startY: t.clientY, lastY: t.clientY, cssX, cssY, acc: 0, moved: false };
-        }, { capture: true, passive: false });
-
-        wrap.addEventListener("touchmove", (e) => {
-          if (!touchDrag) return;
-          if (e.touches.length !== 1) {
-            touchDrag = null;
-            return;
-          }
-          e.preventDefault();
-          e.stopPropagation();
-          const t = e.touches[0];
-          const dy = t.clientY - touchDrag.lastY;
-          touchDrag.lastY = t.clientY;
-          if (!touchDrag.moved) {
-            if (Math.hypot(t.clientX - touchDrag.startX, t.clientY - touchDrag.startY) <= 6) return;
-            touchDrag.moved = true;
-          }
-          touchDrag.acc = Math.max(-180, Math.min(180, touchDrag.acc + dy));
-          while (touchDrag.acc >= TOUCH_PX_PER_SLICE) {
-            nvMain.sliceScroll2D(0.01, touchDrag.cssX, touchDrag.cssY);
-            touchDrag.acc -= TOUCH_PX_PER_SLICE;
-          }
-          while (touchDrag.acc <= -TOUCH_PX_PER_SLICE) {
-            nvMain.sliceScroll2D(-0.01, touchDrag.cssX, touchDrag.cssY);
-            touchDrag.acc += TOUCH_PX_PER_SLICE;
-          }
-        }, { capture: true, passive: false });
-
-        wrap.addEventListener("touchend", (e) => {
-          if (!touchDrag) return;
-          const wasMoved = touchDrag.moved;
-          const { cssX, cssY } = touchDrag;
-          touchDrag = null;
-          if (!wasMoved) {
-            try {
-              nvMain.mouseClick(cssX, cssY);
-            } catch (err) {
-              console.warn("Tap-to-inspect warning:", err);
-            }
-          }
-        }, true);
-      }
-
-      function wireEvents() {
-        wireDragToScroll();
-
-        // Tabs
-        document.querySelectorAll(".tab-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            document.querySelectorAll(".tab-btn").forEach((b) => {
-              b.classList.remove("active");
-              b.setAttribute("aria-selected", "false");
+              ],
             });
-            document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
-            btn.classList.add("active");
-            btn.setAttribute("aria-selected", "true");
-            const targetId = btn.dataset.tab;
-            document.getElementById(targetId).classList.add("active");
-            if (targetId === "tab-viewer") {
-              nvMain.resizeListener && nvMain.resizeListener();
-            }
+          }
+
+          const texRows = [];
+          if (m.hipp_mad_mean !== undefined) texRows.push(["Hipp MAD Mean", m.hipp_mad_mean.toFixed(3)]);
+          if (m.hipp_mii_mean !== undefined) texRows.push(["Hipp MII Mean", m.hipp_mii_mean.toFixed(2)]);
+          if (m.wb_mad_mean !== undefined) texRows.push(["Whole-Brain MAD", m.wb_mad_mean.toFixed(2)]);
+          if (m.wb_mii_mean !== undefined) texRows.push(["Whole-Brain MII", m.wb_mii_mean.toFixed(1)]);
+          cols.push({ title: "Texture Biomarkers", rows: texRows });
+
+          cols.push({
+            title: "Coordinates",
+            rows: [
+              ["Sagittal (X)", mm ? `${mm[0].toFixed(1)} mm` : "—"],
+              ["Coronal (Y)", mm ? `${mm[1].toFixed(1)} mm` : "—"],
+              ["Axial (Z)", mm ? `${mm[2].toFixed(1)} mm` : "—"],
+            ],
           });
-        });
 
-        // Scan selector
-        document.getElementById("scan-select").addEventListener("change", async (e) => {
-          currentScan = manifest.scans.find((s) => s.id === e.target.value) || manifest.scans[0];
-          await renderMainViewer();
-        });
-
-        // Master overlay visibility switch
-        document.getElementById("btn-master-overlay").addEventListener("click", () => {
-          overlayEnabled = !overlayEnabled;
-          if (overlayEnabled && overlayOpacity <= 0) {
-            overlayOpacity = lastNonZeroOpacity > 0 ? lastNonZeroOpacity : 0.40;
-          }
-          const eff = overlayEnabled ? overlayOpacity : 0.0;
-          if (nvMain.volumes.length > 1) {
-            nvMain.setOpacity(1, eff);
-          }
-          syncOverlayUI();
-          updateCoordMetrics();
-        });
-
-        // Overlay rows
-        document.querySelectorAll("#overlay-buttons .overlay-row").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            if (btn.disabled) return;
-            const clicked = btn.dataset.overlay;
-            if (overlayEnabled && clicked === currentOverlay) {
-              // Toggling off the active overlay hides it to reveal pure base FLAIR
-              overlayEnabled = false;
-              if (nvMain.volumes.length > 1) nvMain.setOpacity(1, 0.0);
-              syncOverlayUI();
-              updateCoordMetrics();
-              return;
-            }
-            overlayEnabled = true;
-            if (clicked === currentOverlay && nvMain.volumes.length > 1) {
-              // Re-enabling same overlay without reloading NIfTI
-              if (overlayOpacity <= 0) overlayOpacity = lastNonZeroOpacity || 0.40;
-              nvMain.setOpacity(1, overlayOpacity);
-              syncOverlayUI();
-              updateCoordMetrics();
-              return;
-            }
-            currentOverlay = clicked;
-            overlayOpacity = 0.40;
-            lastNonZeroOpacity = 0.40;
-            await renderMainViewer();
-          });
-        });
-
-        // Plane buttons
-        document.querySelectorAll("#plane-buttons .pill-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            currentPlane = btn.dataset.plane;
-            syncPlaneButtons();
-            applyPlane(nvMain, currentPlane);
-          });
-        });
-
-        // Opacity slider
-        const opSlider = document.getElementById("opacity-slider");
-        opSlider.addEventListener("input", () => {
-          const val = parseFloat(opSlider.value);
-          overlayOpacity = val;
-          if (val > 0) {
-            overlayEnabled = true;
-            lastNonZeroOpacity = val;
-          } else {
-            overlayEnabled = false;
-          }
-          if (nvMain.volumes.length > 1) {
-            nvMain.setOpacity(1, val);
-          }
-          syncOverlayUI();
-          if (currentOverlay === "mad" || currentOverlay === "mii") {
-            lastReadoutLabel = `${currentOverlay.toUpperCase()} (${Math.round(val * 100)}%)`;
-            document.getElementById("readout-label").textContent = `Overlay: ${lastReadoutLabel}`;
-          }
-          updateCoordMetrics();
-        });
-
-        // Hippocampus jump & Colorbar
-        document.getElementById("btn-hipp-jump").addEventListener("click", () => jumpToHippocampus(nvMain, currentScan));
-        const cbBtn = document.getElementById("btn-colorbar");
-        cbBtn.addEventListener("click", () => {
-          showColorbar = !showColorbar;
-          cbBtn.classList.toggle("active", showColorbar);
-          nvMain.opts.isColorbar = showColorbar;
-          nvMain.drawScene();
-        });
-
-        // Top-right Upload button + viewer drag-and-drop
-        const dz = document.getElementById("dropzone");
-        const fileInp = document.getElementById("file-input");
-        document.getElementById("btn-upload-nii").addEventListener("click", () => fileInp.click());
-        fileInp.addEventListener("change", (e) => {
-          if (e.target.files && e.target.files[0]) {
-            handleUploadedNifti(e.target.files[0]);
-            fileInp.value = "";
-          }
-        });
-
-        dz.addEventListener("dragover", (e) => {
-          e.preventDefault();
-          dz.classList.add("dragover");
-        });
-        dz.addEventListener("dragleave", (e) => {
-          if (!dz.contains(e.relatedTarget)) dz.classList.remove("dragover");
-        });
-        dz.addEventListener("drop", (e) => {
-          e.preventDefault();
-          dz.classList.remove("dragover");
-          if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            handleUploadedNifti(e.dataTransfer.files[0]);
-          }
-        });
-
-        document.getElementById("btn-recompute-3plane").addEventListener("click", () => {
-          if (!currentScan || !currentScan.rawFile) return;
-          const r = document.querySelector('input[name="compute-mode"][value="full"]');
-          if (r) r.checked = true;
-          handleUploadedNifti(currentScan.rawFile, currentScan);
-        });
-
-        document.getElementById("btn-recompute-axial").addEventListener("click", () => {
-          if (!currentScan || !currentScan.rawFile) return;
-          const r = document.querySelector('input[name="compute-mode"][value="axial"]');
-          if (r) r.checked = true;
-          handleUploadedNifti(currentScan.rawFile, currentScan);
-        });
-      }
-
-      try {
-        await loadConfig();
-        populateSelector();
-        populateGallery();
-        wireEvents();
-        syncPlaneButtons();
-        syncOverlayUI();
-        if (nvMain) {
-          await nvMain.attachTo("nv-main");
-          await renderMainViewer();
-        } else {
-          updateOverlayButtonsAvailability(currentScan);
-          updateMetricsStrip(currentScan, currentOverlay);
-          document.getElementById("metrics-status").textContent = "WEBGL VIEWER LOADING";
+          shell.setMetrics(scan.rawFile ? scan.label : scan.id.toUpperCase(), cols);
         }
-      } catch (err) {
-        console.error("Viewer initialization failed:", err);
-        document.getElementById("metrics-status").textContent = "INIT ERROR";
-        document.getElementById("readout-coords").textContent = `Failed to initialize viewer: ${err.message || err}`;
-      }
-    })();
-  </script>
-</body>
+
+        function setDefaultCrosshair() {
+          nvMain.scene.crosshairPos = renderedScan?.hipp_mm
+            ? nvMain.mm2frac(renderedScan.hipp_mm, 0, true)
+            : [0.5, 0.5, 0.5];
+          nvMain.drawScene();
+        }
+
+        function voxelWorld(vol, x, y, z) {
+          return vol.hdr.affine.slice(0, 3).map((row) => row[0] * x + row[1] * y + row[2] * z + row[3]);
+        }
+
+        function scaledImage(vol) {
+          const img = originalImages.get(vol) || vol.img;
+          const slope = vol.hdr.scl_slope || 1;
+          const intercept = vol.hdr.scl_inter || 0;
+          return { img, slope, intercept, valueAt: (i) => img[i] * slope + intercept };
+        }
+
+        // Track all matching voxels and choose a member nearest the full centroid in physical space.
+        // Native array indices are mapped through the NIfTI affine before conversion to the displayed RAS frame.
+        function nearestTargets(vol, groupForIndex) {
+          const [, nx, ny, nz] = vol.hdr.dims;
+          const groups = new Map();
+          for (let z = 0, i = 0; z < nz; z++) {
+            for (let y = 0; y < ny; y++) {
+              for (let x = 0; x < nx; x++, i++) {
+                const id = groupForIndex(i);
+                if (id === null) continue;
+                if (!groups.has(id)) groups.set(id, { sum: [0, 0, 0], count: 0, distance: Infinity, voxel: null });
+                const group = groups.get(id);
+                group.sum[0] += x;
+                group.sum[1] += y;
+                group.sum[2] += z;
+                group.count++;
+              }
+            }
+          }
+          for (const group of groups.values()) {
+            group.center = group.sum.map((sum) => sum / group.count);
+          }
+          const [a, b, c] = vol.hdr.affine;
+          for (let z = 0, i = 0; z < nz; z++) {
+            for (let y = 0; y < ny; y++) {
+              for (let x = 0; x < nx; x++, i++) {
+                const group = groups.get(groupForIndex(i));
+                if (!group) continue;
+                const dx = x - group.center[0], dy = y - group.center[1], dz = z - group.center[2];
+                const d = (a[0] * dx + a[1] * dy + a[2] * dz) ** 2 +
+                  (b[0] * dx + b[1] * dy + b[2] * dz) ** 2 + (c[0] * dx + c[1] * dy + c[2] * dz) ** 2;
+                if (d < group.distance) {
+                  group.distance = d;
+                  group.voxel = [x, y, z];
+                }
+              }
+            }
+          }
+          return Object.fromEntries([...groups].map(([id, group]) => [id, group.voxel]));
+        }
+
+        function bandFor(value, range) {
+          if (value <= 0 || !Number.isFinite(value)) return null;
+          const part = (value - range[0]) / (range[1] - range[0]);
+          return part < 0.33 ? "low" : part < 0.66 ? "mid" : "high";
+        }
+
+        function hippocampusMask(texture, atlas) {
+          if (!atlas) return null;
+          const [, nx, ny, nz] = texture.hdr.dims;
+          const sameGrid = ["dims", "affine"].every((k) => JSON.stringify(texture.hdr[k]) === JSON.stringify(atlas.hdr[k]));
+          const mask = new Uint8Array(nx * ny * nz);
+          const labelAt = scaledImage(atlas).valueAt;
+          const [, ax, ay, az] = atlas.dimsRAS;
+          for (let z = 0, i = 0; z < nz; z++) {
+            for (let y = 0; y < ny; y++) {
+              for (let x = 0; x < nx; x++, i++) {
+                let label;
+                if (sameGrid) {
+                  label = labelAt(i);
+                } else {
+                  const vox = atlas.mm2vox(voxelWorld(texture, x, y, z));
+                  if (vox[0] < 0 || vox[0] >= ax || vox[1] < 0 || vox[1] >= ay || vox[2] < 0 || vox[2] >= az) continue;
+                  label = atlas.getValue(...vox);
+                }
+                mask[i] = label === 9 || label === 19;
+              }
+            }
+          }
+          return mask;
+        }
+
+        function applyHighlight(data) {
+          const { volumes, targets, masks } = data;
+          const vol = volumes[activeSegId];
+          if (!vol) return;
+          const id = selectionFocus?.id ?? null;
+          const lut = activeSegId === "synthseg" ? synthLut : hoLut;
+          if (QUALITY_COLORS[activeSegId]) {
+            const original = originalImages.get(vol);
+            vol.img = original;
+            if (id !== null) {
+              const { valueAt, intercept, slope } = scaledImage(vol);
+              const filtered = original.slice();
+              const mask = masks[activeSegId];
+              const range = currentScan.display_ranges[activeSegId];
+              for (let i = 0; i < filtered.length; i++) {
+                const keep = id === "hipp" ? mask[i] && valueAt(i) > 0 : bandFor(valueAt(i), range) === id;
+                if (!keep) filtered[i] = (Math.min(0, range[0]) - 1 - intercept) / slope;
+              }
+              vol.img = filtered;
+            }
+          } else {
+            vol.setColormapLabel({
+              ...lut,
+              A: lut.I.map((value, i) => value === 0 ? 0 : id === null || value === Number(id) ? lut.A?.[i] ?? 255 : 38),
+            });
+          }
+          nvMain.updateGLVolume();
+
+          const hit = targets[activeSegId]?.[id];
+          if (hit) {
+            nvMain.scene.crosshairPos = nvMain.mm2frac(voxelWorld(vol, ...hit), 0, true);
+            nvMain.drawScene();
+          }
+          syncCrosshair();
+        }
+
+        function highlightAndJumpToROI(segId, labelId, label) {
+          if (shell.segStates.get(segId)?.disabled) return;
+          if (!shell.state.masterSegOn) shell.els.masterSeg.click();
+          activateSegmentation(segId);
+          selectionFocus = labelId === null ? null : { id: labelId, label: { name: label.title || label.name, color: label.color } };
+          shell.syncSegState(segId, { selectedLabel: labelId, refreshLabels: true });
+          renderMainViewer();
+        }
+
+        function drawSimpleThumbnails() {
+          if (!nvMain?.volumes?.[0]) return;
+          const vol = nvMain.volumes[0];
+          const dims = vol.dimsRAS;
+          const nx = dims[1], ny = dims[2], nz = dims[3];
+          const z = Math.floor(nz / 2);
+          BASE_MAPS.forEach((bm) => {
+            const c = shell.thumbCanvases.get(bm.id);
+            if (!c) return;
+            const ctx = c.getContext("2d");
+            const im = ctx.createImageData(64, 64);
+            const [lo, hi] = baseWindow;
+            for (let row = 0; row < 64; row++) {
+              const y = Math.floor(((63 - row) / 63) * (ny - 1));
+              for (let col = 0; col < 64; col++) {
+                const x = Math.floor(((63 - col) / 63) * (nx - 1));
+                const raw = vol.getValue(x, y, z);
+                const v = Math.max(0, Math.min(255, Math.round(((raw - lo) / Math.max(0.01, hi - lo)) * 255)));
+                const p = (row * 64 + col) * 4;
+                im.data[p] = im.data[p + 1] = im.data[p + 2] = v;
+                im.data[p + 3] = 255;
+              }
+            }
+            ctx.putImageData(im, 0, 0);
+          });
+        }
+
+        async function loadScanData(scan) {
+          const volumes = {};
+          await Promise.all(["flair", ...SEG_IDS].filter((id) => scan.files[id]).map(async (id) => {
+            const range = scan.display_ranges[id];
+            volumes[id] = await niivue.NVImage.loadFromUrl({
+              url: assetUrl(scan.files[id]),
+              name: `${scan.id}_${id}.nii.gz`,
+              colormap: QUALITY_COLORS[id] || "gray",
+              ...(range && { cal_min: range[0], cal_max: range[1] }),
+
+            });
+            // NiiVue 0.69 enum ZERO_TO_MAX_TRANSLUCENT_BELOW_MIN is internal to the UMD bundle.
+            if (QUALITY_COLORS[id]) volumes[id].colormapType = 2;
+          }));
+          const labels = {};
+          const targets = {};
+          const masks = {};
+          for (const id of ["synthseg", "atlas"]) {
+            if (!volumes[id]) continue;
+            const { valueAt } = scaledImage(volumes[id]);
+            targets[id] = nearestTargets(volumes[id], (i) => Math.round(valueAt(i)) || null);
+            labels[id] = Object.keys(targets[id]).map(Number);
+          }
+          for (const id of ["mad", "mii"]) {
+            const vol = volumes[id];
+            if (!vol) continue;
+            originalImages.set(vol, vol.img);
+            const { valueAt } = scaledImage(vol);
+            targets[id] = nearestTargets(vol, (i) => bandFor(valueAt(i), scan.display_ranges[id]));
+            const mask = hippocampusMask(vol, volumes.atlas);
+            if (mask) {
+              masks[id] = mask;
+              targets[id].hipp = nearestTargets(vol, (i) => mask[i] && valueAt(i) > 0 ? "hipp" : null).hipp;
+            }
+          }
+          return { volumes, labels, targets, masks };
+        }
+
+        function getScanData(scan) {
+          if (!volumeCache.has(scan)) {
+            const entry = {};
+            entry.promise = loadScanData(scan).then((data) => {
+              entry.data = data;
+              return data;
+            }).catch((error) => {
+              volumeCache.delete(scan);
+              throw error;
+            });
+            volumeCache.set(scan, entry);
+          }
+          return volumeCache.get(scan).promise;
+        }
+
+        async function renderMainViewer() {
+          const scan = currentScan;
+          const request = ++loadRequest;
+          shell.setLoading(true, `Loading ${scan.id}…`, true);
+          try {
+            const data = await getScanData(scan);
+            if (request !== loadRequest) return false;
+            for (const id of SEG_IDS) {
+              shell.syncSegState(id, { disabled: !data.volumes[id], refreshLabels: true });
+            }
+            if (!data.volumes[activeSegId]) activateSegmentation("mad");
+            const { volumes } = data;
+            const changed = renderedScan !== scan;
+            if (changed) {
+              renderedScan = scan;
+              selectionFocus = null;
+              for (const volume of [...nvMain.volumes].reverse()) nvMain.removeVolume(volume);
+              baseWindow = scan.display_ranges.flair;
+              [volumes.flair.cal_min, volumes.flair.cal_max] = baseWindow;
+              volumes.flair.colormapInvert = false;
+              nvMain.addVolume(volumes.flair);
+              shell.annotations.annotations.length = 0;
+              shell.annotations.undoStack.length = 0;
+              shell.annotations.redoStack.length = 0;
+            }
+            const overlay = volumes[activeSegId];
+            if (nvMain.volumes[1] !== overlay) {
+              if (nvMain.volumes[1]) nvMain.removeVolume(nvMain.volumes[1]);
+              nvMain.addVolume(overlay);
+            }
+            overlay.opacity = activeOpacity();
+            if (changed) {
+              applyPlane(nvMain, shell.state.layout);
+              nvMain.setCrosshairWidth(shell.state.crosshairs ? 1 : 0);
+              drawSimpleThumbnails();
+              setDefaultCrosshair();
+            }
+            for (const id of ["mad", "mii"]) {
+              const [lo, hi] = scan.display_ranges[id];
+              document.getElementById(`${id}-min`).textContent = lo.toFixed(1);
+              document.getElementById(`${id}-max`).textContent = hi.toFixed(1);
+            }
+            applyHighlight(data);
+            return true;
+          } catch (error) {
+            if (request === loadRequest) shell.toast(`Could not load FLAIR volumes: ${error.message}`);
+            return false;
+          } finally {
+            if (request === loadRequest) shell.setLoading(false);
+          }
+        }
+
+        nvMain.onLocationChange = () => syncCrosshair();
+        nvCanvas.addEventListener("wheel", () => requestAnimationFrame(() => shell.annotations.redrawAll()), { passive: true });
+
+        function planeAt(clientX, clientY) {
+          const rect = nvCanvas.getBoundingClientRect();
+          const x = (clientX - rect.left) / rect.width;
+          const y = (clientY - rect.top) / rect.height;
+          if (shell.state.layout === "multi_3d") {
+            return y < 0.5 ? x < 0.5 ? "axial" : "coronal" : x < 0.5 ? "sagittal" : "three";
+          }
+          if (shell.state.layout === "multi_row") return PLANES[Math.max(0, Math.min(2, Math.floor(x * 3)))];
+          return shell.state.layout;
+        }
+
+        function zoomAt(plane, factor) {
+          if (plane === "three") {
+            nvMain.setScale(Math.max(0.35, Math.min(5, nvMain.scene.volScaleMultiplier * factor)));
+          } else {
+            const pan = nvMain.scene.pan2Dxyzmm;
+            const oldZoom = pan[3];
+            pan[3] = Math.max(0.5, Math.min(5, oldZoom * factor));
+            nvMain.drawScene();
+            shell.annotations.redrawAll();
+          }
+        }
+
+        let drag = null;
+        let wlRaf = 0;
+        const touchPoints = new Set();
+        wrap.addEventListener("dblclick", (event) => {
+          if (event.target !== nvCanvas || event.sourceCapabilities?.firesTouchEvents) return;
+          event.stopPropagation();
+          shell.toggleMaximize(planeAt(event.clientX, event.clientY));
+        }, true);
+        shell.wireTouchGestures(wrap, {
+          onDoubleTap: (event) => {
+            if (event.target === nvCanvas) shell.toggleMaximize(planeAt(event.clientX, event.clientY));
+          },
+          onPinchZoom: (factor, x, y) => {
+            if (!nvMain.volumes[0]) return;
+            drag = null;
+            zoomAt(planeAt(x, y), factor);
+          },
+        });
+        // NiiVue also binds native touch handlers. Leave touch navigation to the shell to avoid duplicate gestures.
+        for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
+          wrap.addEventListener(type, (event) => {
+            if (event.target === nvCanvas) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }, { capture: true, passive: false });
+        }
+        wrap.addEventListener("contextmenu", (event) => event.preventDefault(), true);
+
+        wrap.addEventListener("pointerdown", (event) => {
+          if (event.pointerType === "touch") {
+            touchPoints.add(event.pointerId);
+            if (touchPoints.size > 1) {
+              drag = null;
+              return;
+            }
+          }
+          if (!nvMain.volumes[0] || (event.button !== 2 && event.target !== nvCanvas)) return;
+          const plane = planeAt(event.clientX, event.clientY);
+          const tool = event.button === 2 ? "wl" : shell.state.activeTool;
+          if (event.button !== 2 && event.button !== 0) return;
+          const v0 = nvMain.volumes[0];
+          const rect = nvCanvas.getBoundingClientRect();
+          const dataSpan = Math.max(0.1, v0.robust_max - v0.robust_min);
+          event.preventDefault();
+          event.target.setPointerCapture(event.pointerId);
+          if (event.target === nvCanvas) nvCanvas.focus({ preventScroll: true });
+          drag = {
+            id: event.pointerId, plane, tool, rect, v0, dataSpan, moved: false,
+            startX: event.clientX, startY: event.clientY, lastX: event.clientX, lastY: event.clientY, remainder: 0,
+            center: (v0.cal_min + v0.cal_max) / 2, span: v0.cal_max - v0.cal_min,
+          };
+        });
+        wrap.addEventListener("pointermove", (event) => {
+          if (drag?.id !== event.pointerId) return;
+          const dx = event.clientX - drag.startX;
+          const dy = event.clientY - drag.startY;
+          if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+          drag.moved = true;
+          const stepX = event.clientX - drag.lastX;
+          const stepY = event.clientY - drag.lastY;
+          drag.lastX = event.clientX;
+          drag.lastY = event.clientY;
+          if (drag.tool === "wl") {
+            const center = drag.center + (dx / 240) * drag.dataSpan;
+            const width = Math.max(drag.dataSpan * 0.03, Math.min(drag.dataSpan * 3, drag.span * Math.exp(dy * 0.006)));
+            drag.v0.cal_min = center - width / 2;
+            drag.v0.cal_max = center + width / 2;
+            if (!wlRaf) wlRaf = requestAnimationFrame(() => {
+              wlRaf = 0;
+              nvMain.updateGLVolume();
+              renderQuadHud();
+            });
+          } else if (drag.tool === "zoom") {
+            zoomAt(drag.plane, Math.exp(-stepY * 0.012));
+          } else if (drag.plane === "three") {
+            nvMain.setRenderAzimuthElevation(nvMain.scene.renderAzimuth + stepX, nvMain.scene.renderElevation + stepY);
+          } else if (drag.tool === "pan") {
+            const axis = AXES[drag.plane];
+            const hAxis = axis === 0 ? 1 : 0;
+            const vAxis = axis === 2 ? 1 : 2;
+            const tile = nvMain.screenSlices.find((slice) => slice.axCorSag === PLANES.indexOf(drag.plane));
+            if (!tile?.fovMM) return;
+            const pan = nvMain.scene.pan2Dxyzmm;
+            const mmPerPixel = tile.fovMM[0] * nvMain.uiData.dpr / tile.leftTopWidthHeight[2];
+            pan[hAxis] += stepX * mmPerPixel;
+            pan[vAxis] -= stepY * Math.abs(mmPerPixel);
+            nvMain.drawScene();
+            shell.annotations.redrawAll();
+          } else if (drag.tool === "scroll") {
+            drag.remainder += stepY;
+            const steps = Math.trunc(drag.remainder / 6);
+            if (steps) {
+              const axis = AXES[drag.plane];
+              setSlice(axis, sliceIndex(axis) + steps);
+              drag.remainder -= steps * 6;
+            }
+          }
+        });
+        function finishPointer(event) {
+          touchPoints.delete(event.pointerId);
+          if (drag?.id !== event.pointerId) return;
+          const { moved, tool, plane, rect } = drag;
+          drag = null;
+          if (event.type === "pointerup" && !moved && tool === "scroll" && plane !== "three") {
+            nvMain.mouseClick(event.clientX - rect.left, event.clientY - rect.top);
+            syncCrosshair();
+          }
+        }
+        wrap.addEventListener("pointerup", finishPointer, true);
+        wrap.addEventListener("pointercancel", finishPointer, true);
+
+        // Client-side NIfTI upload & MAD/MII compute
+        const MANTEL_DX = [-1, -1, -1, 0, 0, 0, 1, 1, 1], MANTEL_DY = [-1, 0, 1, -1, 0, 1, -1, 0, 1];
+        const MANTEL_PAIRS = [];
+        for (let p = 0; p < 9; p++) for (let q = p + 1; q < 9; q++) MANTEL_PAIRS.push([p, q, 2 * Math.hypot(MANTEL_DX[p] - MANTEL_DX[q], MANTEL_DY[p] - MANTEL_DY[q])]);
+        const LBP_WEIGHTS = [1, 2, 4, 128, 0, 8, 64, 32, 16];
+
+        function compute2dMadMii(slice2d, H, W, madOut, miiOut) {
+          let maxVal = 0;
+          for (let i = 0; i < H * W; i++) if (slice2d[i] > maxVal) maxVal = slice2d[i];
+          const invMax = maxVal > 0 ? 1 / maxVal : 0;
+          const vals = new Float32Array(9);
+          for (let r = 1; r < H - 1; r++) {
+            const rowOff = r * W;
+            for (let c = 1; c < W - 1; c++) {
+              for (let p = 0; p < 9; p++) vals[p] = slice2d[(r + MANTEL_DX[p]) * W + (c + MANTEL_DY[p])];
+              let madSum = 0;
+              for (let m = 0; m < MANTEL_PAIRS.length; m++) { const [p, q, w] = MANTEL_PAIRS[m]; madSum += w * Math.abs(vals[p] - vals[q]); }
+              madOut[rowOff + c] = madSum;
+              const cVal = vals[4] * invMax;
+              let miiVal = 0;
+              for (let p = 0; p < 9; p++) if (p !== 4 && vals[p] * invMax > cVal) miiVal += LBP_WEIGHTS[p];
+              miiOut[rowOff + c] = miiVal;
+            }
+          }
+        }
+
+        function buildNifti1Float32Blob(dataFloat32, dims, pixDims, affineMat) {
+          const buf = new ArrayBuffer(352 + dataFloat32.byteLength), dv = new DataView(buf);
+          dv.setInt32(0, 348, true); dv.setInt16(40, 3, true);
+          dv.setInt16(42, dims[1], true); dv.setInt16(44, dims[2], true); dv.setInt16(46, dims[3], true);
+          dv.setInt16(48, 1, true); dv.setInt16(70, 16, true); dv.setInt16(72, 32, true);
+          dv.setFloat32(76, 1, true); dv.setFloat32(80, pixDims[1] || 1, true); dv.setFloat32(84, pixDims[2] || 1, true); dv.setFloat32(88, pixDims[3] || 1, true);
+          dv.setFloat32(108, 352, true); dv.setFloat32(112, 1, true); dv.setInt16(254, 1, true);
+          const aff = affineMat || [[pixDims[1] || 1, 0, 0, 0], [0, pixDims[2] || 1, 0, 0], [0, 0, pixDims[3] || 1, 0], [0, 0, 0, 1]];
+          for (let c = 0; c < 4; c++) { dv.setFloat32(280 + c * 4, aff[0][c], true); dv.setFloat32(296 + c * 4, aff[1][c], true); dv.setFloat32(312 + c * 4, aff[2][c], true); }
+          dv.setUint8(344, 110); dv.setUint8(345, 43); dv.setUint8(346, 49); dv.setUint8(347, 0);
+          new Float32Array(buf, 352).set(dataFloat32);
+          return URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+        }
+
+        async function handleUploadedNifti(file, existingScan = null) {
+          if (!file || uploading) return;
+          if (!/\.nii(?:\.gz)?$/i.test(file.name)) {
+            shell.toast("Select a .nii or .nii.gz FLAIR volume.");
+            return;
+          }
+          uploading = true;
+          const mode = computeMode;
+          const t0 = performance.now();
+          shell.setLoading(true, `Computing 3D MAD/MII for ${file.name}…`, true);
+          const rawUrl = URL.createObjectURL(file);
+          const wasViewing = currentScan;
+          let customScan;
+          try {
+            const vol = await niivue.NVImage.loadFromUrl({ url: rawUrl, name: file.name, colormap: "gray" });
+            const vDims = vol.hdr.dims;
+            const [, nx, ny, nz] = vDims;
+            const nVox = nx * ny * nz;
+            if (vDims.slice(4).some((dim) => dim > 1) || vol.img.length !== nVox) throw new Error("Use a single 3D FLAIR volume.");
+            const raw = new Float32Array(nVox);
+            const { valueAt } = scaledImage(vol);
+            for (let i = 0; i < nVox; i++) raw[i] = valueAt(i);
+            const posVals = [], step = Math.max(1, Math.floor(nVox / 50000));
+            for (let i = 0; i < nVox; i += step) if (raw[i] > 0) posVals.push(raw[i]);
+            posVals.sort((a, b) => a - b);
+            const p99 = posVals[Math.floor(0.99 * (posVals.length - 1))] || 1;
+            const p25 = posVals[Math.floor(0.25 * (posVals.length - 1))] || 0;
+            const thresh = Math.max(p25 * 0.45, p99 * 0.06);
+            const mask = new Uint8Array(nVox), norm = new Float32Array(nVox);
+            let sum = 0, sumSq = 0;
+            for (let i = 0; i < nVox; i++) { const v = raw[i] > thresh ? raw[i] : 0; if (raw[i] > thresh) mask[i] = 1; norm[i] = v; sum += v; sumSq += v * v; }
+            const mean = sum / nVox, std = Math.sqrt(Math.max(sumSq / nVox - mean * mean, 1e-8));
+            for (let i = 0; i < nVox; i++) norm[i] = (norm[i] - mean) / std;
+            const mad3d = new Float32Array(nVox);
+            const mii3d = new Float32Array(nVox);
+
+            await new Promise((r) => setTimeout(r, 15));
+
+            const axSlice = new Float32Array(ny * nx);
+            const axMad = new Float32Array(ny * nx);
+            const axMii = new Float32Array(ny * nx);
+            for (let z = 0; z < nz; z++) {
+              const zOff = z * nx * ny;
+              for (let i = 0; i < nx * ny; i++) axSlice[i] = norm[zOff + i];
+              axMad.fill(0);
+              axMii.fill(0);
+              compute2dMadMii(axSlice, ny, nx, axMad, axMii);
+              for (let i = 0; i < nx * ny; i++) {
+                mad3d[zOff + i] += axMad[i];
+                mii3d[zOff + i] += axMii[i];
+              }
+              if (z % 16 === 0) await new Promise((r) => setTimeout(r, 0));
+            }
+
+            if (mode === "full") {
+              const corSlice = new Float32Array(nz * nx);
+              const corMad = new Float32Array(nz * nx);
+              const corMii = new Float32Array(nz * nx);
+              for (let y = 0; y < ny; y++) {
+                for (let z = 0; z < nz; z++) {
+                  const zOff = z * nx * ny + y * nx;
+                  for (let x = 0; x < nx; x++) corSlice[z * nx + x] = norm[zOff + x];
+                }
+                corMad.fill(0);
+                corMii.fill(0);
+                compute2dMadMii(corSlice, nz, nx, corMad, corMii);
+                for (let z = 0; z < nz; z++) {
+                  const zOff = z * nx * ny + y * nx;
+                  for (let x = 0; x < nx; x++) {
+                    mad3d[zOff + x] += corMad[z * nx + x];
+                    mii3d[zOff + x] += corMii[z * nx + x];
+                  }
+                }
+                if (y % 32 === 0) await new Promise((r) => setTimeout(r, 0));
+              }
+
+              const sagSlice = new Float32Array(nz * ny);
+              const sagMad = new Float32Array(nz * ny);
+              const sagMii = new Float32Array(nz * ny);
+              for (let x = 0; x < nx; x++) {
+                for (let z = 0; z < nz; z++) {
+                  const zOff = z * nx * ny;
+                  for (let y = 0; y < ny; y++) sagSlice[z * ny + y] = norm[zOff + y * nx + x];
+                }
+                sagMad.fill(0);
+                sagMii.fill(0);
+                compute2dMadMii(sagSlice, nz, ny, sagMad, sagMii);
+                for (let z = 0; z < nz; z++) {
+                  const zOff = z * nx * ny;
+                  for (let y = 0; y < ny; y++) {
+                    mad3d[zOff + y * nx + x] += sagMad[z * ny + y];
+                    mii3d[zOff + y * nx + x] += sagMii[z * ny + y];
+                  }
+                }
+                if (x % 32 === 0) await new Promise((r) => setTimeout(r, 0));
+              }
+            }
+
+            const div = mode === "full" ? 3.0 : 1.0;
+            const flairClean = new Float32Array(nVox);
+            const madSample = [];
+            const miiSample = [];
+            let madSum = 0.0, miiSum = 0.0, maskCnt = 0;
+            for (let i = 0; i < nVox; i++) {
+              if (mask[i]) {
+                flairClean[i] = Math.min(1.0, Math.max(0.01, raw[i] / Math.max(p99, 1e-6)));
+                mad3d[i] /= div;
+                mii3d[i] /= div;
+                madSum += mad3d[i];
+                miiSum += mii3d[i];
+                maskCnt++;
+                if (i % step === 0) {
+                  madSample.push(mad3d[i]);
+                  miiSample.push(mii3d[i]);
+                }
+              } else {
+                mad3d[i] = 0.0;
+                mii3d[i] = 0.0;
+              }
+            }
+            madSample.sort((a, b) => a - b); miiSample.sort((a, b) => a - b);
+            const range = (sorted, low, high, fallback) => {
+              const lo = sorted[Math.floor(low * sorted.length)] ?? 0;
+              const hi = sorted[Math.floor(high * sorted.length)] ?? fallback;
+              return hi > lo ? [lo, hi] : [lo, lo + fallback];
+            };
+            const baseId = `local-${file.name.replace(/\.nii(\.gz)?$/i, "")}`;
+            let id = existingScan?.id || baseId;
+            for (let suffix = 2; !existingScan && manifest.scans.some((scan) => scan.id === id); suffix++) id = `${baseId}-${suffix}`;
+            customScan = {
+              id, label: file.name, rawFile: file,
+              shape: [nx, ny, nz],
+              zooms_mm: Array.from(vol.hdr.pixDims.slice(1, 4), (mm) => Number(mm.toFixed(2))),
+              hipp_mm: null,
+              metrics: { wb_mad_mean: maskCnt ? madSum / maskCnt : 0, wb_mii_mean: maskCnt ? miiSum / maskCnt : 0 },
+              display_ranges: { flair: [0.02, 0.98], mad: range(madSample, 0.02, 0.985, 1), mii: range(miiSample, 0.02, 0.985, 255) },
+              files: {
+                flair: buildNifti1Float32Blob(flairClean, vDims, vol.hdr.pixDims, vol.hdr.affine),
+                mad: buildNifti1Float32Blob(mad3d, vDims, vol.hdr.pixDims, vol.hdr.affine),
+                mii: buildNifti1Float32Blob(mii3d, vDims, vol.hdr.pixDims, vol.hdr.affine),
+              },
+            };
+            await getScanData(customScan);
+            if (existingScan) manifest.scans[manifest.scans.indexOf(existingScan)] = customScan;
+            else manifest.scans.unshift(customScan);
+            currentScan = customScan;
+            selectionFocus = null;
+            activateSegmentation(QUALITY_COLORS[activeSegId] ? activeSegId : "mad");
+            shell.renderPatients(patientChoices(), customScan.id);
+            if (await renderMainViewer()) {
+              if (existingScan) Object.values(existingScan.files).forEach((url) => URL.revokeObjectURL(url));
+              shell.toast(`Computed ${mode === "full" ? "3-plane" : "axial"} MAD/MII in ${((performance.now() - t0) / 1000).toFixed(2)} s`);
+            }
+          } catch (err) {
+            if (customScan) Object.values(customScan.files).forEach((url) => URL.revokeObjectURL(url));
+            currentScan = wasViewing;
+            shell.toast(`Upload failed: ${err.message}`);
+          } finally {
+            URL.revokeObjectURL(rawUrl);
+            uploading = false;
+            shell.setLoading(false);
+          }
+        }
+
+        // Keep local uploads in the browser.
+        const fileInput = document.getElementById("rsna-file-input");
+        fileInput.addEventListener("change", (e) => { if (e.target.files?.[0]) handleUploadedNifti(e.target.files[0]); fileInput.value = ""; });
+        shell.els.stageWrap.addEventListener("dragover", (e) => { e.preventDefault(); shell.els.stageWrap.classList.add("dragover"); });
+        shell.els.stageWrap.addEventListener("dragleave", () => shell.els.stageWrap.classList.remove("dragover"));
+        shell.els.stageWrap.addEventListener("drop", (e) => { e.preventDefault(); shell.els.stageWrap.classList.remove("dragover"); if (e.dataTransfer.files?.[0]) handleUploadedNifti(e.dataTransfer.files[0]); });
+
+
+
+        // Build Methodology HTML
+        const rowsHtml = manifest.scans.map((s) => {
+          const m = s.metrics;
+          return `<tr><td><b>${s.id}</b></td><td>${s.source}</td><td>${s.zooms_mm.join(" × ")}</td><td>${m.synth_l_vox} / ${m.synth_r_vox}</td><td>${m.atlas_l_vox} / ${m.atlas_r_vox}</td><td><b>${m.hipp_dice.toFixed(3)}</b></td><td>${m.hipp_mad_mean.toFixed(3)}</td><td>${m.hipp_mii_mean.toFixed(2)}</td></tr>`;
+        }).join("");
+        const galleryHtml = manifest.scans.map((s) => `<div class="rsna-gallery-card"><h4>${s.id} — 5×3 Pipeline Methodology Sheet</h4><p>Hipp Dice ${s.metrics.hipp_dice.toFixed(3)} · Hipp MAD ${s.metrics.hipp_mad_mean.toFixed(2)} · Hipp MII ${s.metrics.hipp_mii_mean.toFixed(1)}</p><img src="${assetUrl(s.files.png_5x3)}" alt="${s.id} methodology" loading="lazy" /></div>`).join("");
+
+        shell.setMethodologyHTML(`
+          <div class="rsna-method-grid">
+            <div class="rsna-method-card"><h3>1. Texture Feature Maps (MAD &amp; MII)</h3><p>Macrostructural Damage (MAD, 3×3 Mantel spatial gradient) and Microstructural Integrity (MII, 3×3 Local Binary Pattern) computed slicewise on skull-stripped, z-normalized 3D FLAIR volumes.</p></div>
+            <div class="rsna-method-card"><h3>2. SynthSeg 2.0 Parcellation (ONNX)</h3><p>Contrast-agnostic 3D U-Net segmentation run on 1mm-resampled native FLAIR scans, labeling 32 FreeSurfer ROIs including Left/Right Hippocampus (17, 53).</p></div>
+            <div class="rsna-method-card"><h3>3. Atlas Registration (ANTs SyN)</h3><p>ANTsPy SyN nonlinearly registers MNI152 FLAIR to native FLAIR and warps the Harvard-Oxford Subcortical Atlas (labels 1–21; Hippocampus 9, 19) with nearest-neighbor interpolation.</p></div>
+          </div>
+          <div class="rsna-table-wrap"><table class="rsna-table"><thead><tr><th>Scan ID</th><th>Source</th><th>Resolution (mm)</th><th>SynthSeg Hipp (L/R)</th><th>Atlas Hipp (L/R)</th><th>Hipp Dice</th><th>Hipp MAD</th><th>Hipp MII</th></tr></thead><tbody>${rowsHtml}</tbody></table></div>
+          <div class="rsna-gallery">${galleryHtml}</div>
+        `);
+
+        await renderMainViewer();
+      })().catch((error) => {
+        const status = document.createElement("p");
+        status.setAttribute("role", "alert");
+        status.textContent = `Could not start the FLAIR viewer: ${error.message}`;
+        document.querySelector("#medview-root").prepend(status);
+      });
+    </script>
+  </body>
 </html>

@@ -22,16 +22,15 @@ Three public 3D FLAIR scans from OpenNeuro `ds003592` (`sub-01`, `sub-02`, `sub-
 
 ---
 
-## Interactive 3-Plane Web Viewer (GitHub Pages)
+## Interactive FLAIR Viewer (GitHub Pages)
 
 **Live Demo:** https://matthewcso.github.io/rsna2025-flair-biomarkers-demo/
 
-The interactive WebGL2 viewer in `docs/index.html` is built with open-source [NiiVue](https://github.com/niivue/niivue) (`docs/vendor/niivue/niivue.umd.js`, BSD-2-Clause) and supports:
+The viewer opens with axial, coronal, sagittal, and 3D views of the selected FLAIR scan using [NiiVue](https://github.com/niivue/niivue).
 
-- **MPR + 3D Default View (Axial on narrow screens) + Coronal / Sagittal / Multiplanar Switching**
-- **Click+Drag Slice Scrolling:** Left-drag up/down (or touch-drag, or mouse wheel) scrolls through slices; a simple click inspects a voxel, and right-drag adjusts contrast
-- **Persistent FLAIR Base + Selectable Overlays:** `MAD` (default, 40% overlay opacity), `MII`, `SynthSeg Labels`, and `Atlas Labels`
-- **Client-Side 3D MAD/MII Generation:** Drag-and-drop or upload any local `.nii` / `.nii.gz` FLAIR scan directly in the browser with **Axial slices only (default, 3× faster)** or **Full 3-plane averaged** computation and instant **`Recompute for 3-planes`** / **`Recompute axial only`** switching
+- Left-drag or use the mouse wheel to scroll slices, click to inspect a voxel, and right-drag to adjust window and level. Double-click or double-tap a view to maximize it. Pinch to zoom on touchscreens.
+- Select Macrostructural Damage (MAD), Microstructural Integrity (MII), SynthSeg, or Harvard-Oxford. Open a layer's options to search for a region or texture band and jump to it. MAD opens at 40% opacity.
+- Upload or drop a local 3D FLAIR NIfTI (`.nii` or `.nii.gz`) to compute MAD and MII in the browser. The Macrostructural Damage options switch between axial-only and averaged three-plane computation.
 
 ### Preview Locally
 
